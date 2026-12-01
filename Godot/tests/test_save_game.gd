@@ -45,6 +45,9 @@ func run() -> void:
 	setup.defrag_started_day = 3
 	setup.defrag_started_daypart = 2
 	var shot := DesktopScreenshot.new()
+	var screen := Image.create(DesktopScreenshot.SIZE.x, DesktopScreenshot.SIZE.y, false, Image.FORMAT_RGB8)
+	screen.set_pixel(3, 4, Color.BLUE)
+	shot.picture = screen
 	shot.taken = true
 	setup.desktop_screenshot = shot
 	setup.wallpaper = shot
@@ -73,7 +76,8 @@ func run() -> void:
 	var back_deleted: Win95File = back.recycle_bin.back()
 	check("Restore puts the deleted file back in its folder", is_same(back.deleted_from.get(back_deleted), back_folder.children), true)
 	check("Start > Documents names the file on the drive", back.recent_documents.front() == back_folder.children.front(), true)
-	check("the wallpaper is the prank's screenshot", [back.wallpaper == back.desktop_screenshot, back.desktop_screenshot.taken], [true, true])
+	check("the wallpaper is the prank's screenshot, as it was taken", [back.wallpaper == back.desktop_screenshot, back.desktop_screenshot.taken,
+			back.desktop_screenshot.picture.get_pixel(3, 4)], [true, true, Color.BLUE])
 	check("the floppy in A: is the box's disk", back.floppy_disk == load(DISK), true)
 	check("the setup patches it has are the same", back.patched, patched)
 	check("a picture made in Paint keeps its pixels", (back.desktop.back() as Win95File).picture.get_image().get_pixel(1, 2), Color.RED)
