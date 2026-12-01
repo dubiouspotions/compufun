@@ -1,5 +1,7 @@
 extends Node
-## The game: the world buffer with the room, the UI on top, and day 1 of the week that Game loaded.
+## The game: the world buffer with the room, the UI on top, and day 1 of the week that Game loaded,
+## or the day of the checkpoint that the loading screen continued. It saves the checkpoint as each
+## day starts (SaveGame).
 
 ## The dev tools (F3); the folder is left out of exports, so a shipped game has none.
 const DEV_MENU: String = "res://dev/dev_menu.tscn"
@@ -12,6 +14,10 @@ var talk_held: bool = false:
 		talk_held = value
 		if is_node_ready():
 			_sync_talk()
+
+## True when the loading screen continued the checkpoint (SaveGame) into Game: the game goes on from
+## there instead of starting day 1. Set it before the scene enters the tree.
+var resumed: bool = false
 
 ## The Game.arrival whose conversation started; it starts when the player first faces the visitor.
 var _dialogue_for: int = -1
@@ -77,8 +83,10 @@ func _ready() -> void:
 	_dialogue.looked.connect(_look)
 	_calling.line_read.connect(_on_line_read)
 	Game.changed.connect(_sync)
+	Game.day_started.connect(_save)
 	if Game.week != null:
-		Game.start_day(Game.week.days[0])
+		if not resumed:
+			Game.start_day(Game.week.days[0])
 		_restore_from_args()
 	else:
 		_show_story_errors()
@@ -107,6 +115,20 @@ func _restore_from_args() -> void:
 
 
 # The loading screen shows them first; this box is for a run of main.tscn alone.
+# Writes the checkpoint of the morning. A failed write keeps the last one, so Continue would start an
+# earlier day: the player must know.
+func _save() -> void:
+	var failed := SaveGame.write()
+	if failed == "":
+		return
+	push_error("SaveGame: " + failed)
+	var box := AcceptDialog.new()
+	box.title = "The game could not save"
+	box.dialog_text = "Continue will start from an earlier day.\n" + failed
+	add_child(box)
+	box.popup_centered()
+
+
 func _show_story_errors() -> void:
 	var box := AcceptDialog.new()
 	box.title = "The story files have errors"

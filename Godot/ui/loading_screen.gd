@@ -3,7 +3,8 @@ extends CanvasLayer
 ## Once the load is complete, the CompuFun jingle (the Jingle player) plays and the logo's ink fills
 ## in step with its sung syllables. Then the game starts underneath, the logo's letters turn into
 ## windows onto it, and the paper zooms in through the middle of the logo until the game fills the
-## screen. The visitor's talk waits until the zoom is part way (talk_at_zoom).
+## screen. The visitor's talk waits until the zoom is part way (talk_at_zoom). While a checkpoint
+## (SaveGame) is there, the game waits under the byline for Continue or New game.
 
 ## The scene that the screen loads on a thread and starts under the logo. Set it before the screen
 ## enters the tree.
@@ -56,6 +57,10 @@ extends CanvasLayer
 ## When the visitor's talk may start, as a share of the zoom's time (0 to 1): a game scene with a
 ## talk_held property (main.tscn) holds the dialogue until then.
 @export_range(0.0, 1.0, 0.05) var talk_at_zoom: float = 0.5
+## The text of the Continue button; %d is the day of the checkpoint.
+@export var continue_text: String = "Continue (day %d)"
+## What the screen says when the checkpoint doesn't load; %s is why. New game still starts.
+@export var save_error_text: String = "The saved game can't load: %s"
 
 # The seconds of frames since the load completed and the jingle started; negative before.
 var _since_jingle: float = -1.0
@@ -64,6 +69,11 @@ var _game_started: bool = false
 var _byline_shown: bool = false
 # When the byline is fully faded in, in Time.get_ticks_msec.
 var _byline_full_ms: int = 0
+# True once the player picked Continue or New game, or there is no checkpoint to continue.
+var _picked: bool = false
+var _asked: bool = false
+# True when Continue put the checkpoint into Game.
+var _resumed: bool = false
 
 @onready var _logo: ShaderMaterial = %Logo.material
 @onready var _status: Label = %Status
@@ -113,6 +123,9 @@ func _process(delta: float) -> void:
 			if seconds >= drawn_in + byline_after_seconds and not _byline_shown:
 				_show_byline()
 			if _byline_shown and Time.get_ticks_msec() >= _byline_full_ms:
+				if not _picked:
+					_ask_continue()
+					return
 				_game_started = true
 				var scene := ResourceLoader.load_threaded_get(game_scene) as PackedScene
 				if scene == null:
@@ -164,6 +177,8 @@ func _reveal(scene: PackedScene) -> void:
 	if game == null:
 		_fail("cannot create %s" % game_scene)
 		return
+	if _resumed and &"resumed" in game:
+		game.set(&"resumed", true)
 	var holds_talk := &"talk_held" in game
 	if holds_talk:
 		game.set(&"talk_held", true)
@@ -195,6 +210,51 @@ func _reveal(scene: PackedScene) -> void:
 	if holds_talk:
 		fade.parallel().tween_callback(game.set.bind(&"talk_held", false)).set_delay(zoom_at + zoom_seconds * talk_at_zoom)
 	fade.tween_callback(queue_free)
+
+
+# Shows Continue and New game while a checkpoint is there; without one, the game starts at once.
+func _ask_continue() -> void:
+	if _asked:
+		return
+	_asked = true
+	var save: Variant = SaveGame.read()
+	if save == null:
+		_picked = true
+		return
+	var go_on := %Continue as Button
+	var new_game := %NewGame as Button
+	new_game.pressed.connect(_pick)
+	%Choice.show()
+	if save is String:
+		_refuse_save(save)
+		return
+	go_on.text = continue_text % int((save as SaveGame).state.get("day", 1))
+	go_on.pressed.connect(_continue.bind(save))
+	go_on.grab_focus()
+
+
+func _continue(save: SaveGame) -> void:
+	var refused := save.restore()
+	if refused != "":
+		_refuse_save(refused)
+		return
+	_resumed = true
+	_pick()
+
+
+func _pick() -> void:
+	_picked = true
+	%Choice.hide()
+	_status.text = ""
+
+
+# The checkpoint can't load: says why, and leaves New game.
+func _refuse_save(why: String) -> void:
+	push_error("Loading screen: the checkpoint can't load: " + why)
+	(%Continue as Button).hide()
+	(%NewGame as Button).grab_focus()
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.text = save_error_text % why
 
 
 # Fades the byline in under the complete logo.

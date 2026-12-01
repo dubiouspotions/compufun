@@ -94,6 +94,40 @@ func user_dir() -> String:
 	return _user_dir
 
 
+## [param value] as plain data to compare, such as two running copies of a Win95 setup: a resource
+## from a res:// file by its path, any other by its script fields, a picture by its pixels; a
+## Win95Setup's deleted and recent files by name.
+func plain(value: Variant) -> Variant:
+	if value is Array:
+		return value.map(plain)
+	if value is Dictionary:
+		var out := {}
+		for key: Variant in value:
+			out[plain(key)] = plain(value[key])
+		return out
+	if not value is Resource:
+		return value
+	var resource: Resource = value
+	if resource.resource_path.begins_with("res://") and not resource.resource_path.contains("::"):
+		return resource.resource_path
+	var out := {}
+	if resource is Texture2D:
+		out["pixels"] = (resource as Texture2D).get_image().get_data()
+	for property: Dictionary in resource.get_property_list():
+		var name: String = property.name
+		if not property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE or name in ["deleted_from", "recent_documents"]:
+			continue
+		if name == "wallpaper" and resource.get(&"desktop_screenshot") == resource.get(name):
+			out[name] = "the screenshot"
+			continue
+		out[name] = plain(resource.get(name))
+	if resource is Win95Setup:
+		var setup := resource as Win95Setup
+		out["deleted_from"] = setup.deleted_from.keys().map(func(f: Win95File) -> String: return f.name)
+		out["recent_documents"] = setup.recent_documents.map(func(f: Win95File) -> String: return f.name)
+	return out
+
+
 ## The seconds of game time since the test started: the frames so far over [constant FPS].
 func now() -> float:
 	return Engine.get_process_frames() / float(FPS)
@@ -114,6 +148,7 @@ func _initialize() -> void:
 	game = root.get_node("Game")  # by path: a script that names the autoload doesn't compile under -s
 	game.set_process(false)
 	load("res://win95/win95.gd").set(&"load_scale", 0.0)  # programs open at once; test_loading turns it on
+	load("res://save_game.gd").set(&"path", user_dir() + "save.res")  # never the player's checkpoint
 	await run()
 	if _user_dir != "":
 		_remove_tree(_user_dir)

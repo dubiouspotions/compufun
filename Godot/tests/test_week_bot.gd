@@ -5,7 +5,7 @@ extends "res://tests/test.gd"
 ## computer up in CompuFunDB and prints its fix, repairs it (hardware with the parts, software through
 ## the Win95 computer's own settings, files and Disk Defragmenter), tests it, phones for the pickup,
 ## and closes the shop at the sign. It also checks that Game.restore(Game.snapshot()) keeps each
-## morning as it was.
+## morning as it was, and that the checkpoint that Main saves as each day starts reads back the same.
 ##
 ## It fails on an error, where the game stops moving and when the week doesn't end, naming the day,
 ## the errand, the step and the snapshot; and when the game has something new that it doesn't know
@@ -14,6 +14,7 @@ extends "res://tests/test.gd"
 ## Seeds, after `--`: `-s res://tests/test_week_bot.gd -- 7 8`. docs/building-and-testing.md has more.
 
 const GAME := preload("res://game.gd")
+const SAVE_GAME_PATH: String = "res://save_game.gd"  # by path: it names Game
 const COMPUTER_STATE_PATH: String = "res://win95/computer_state.gd"  # by path: it names Game, which doesn't compile under -s
 ## Game seconds without a change of the state before the bot calls the game stuck: longer than the
 ## longest wait for a customer, a boot, a night and a look-up in CompuFunDB.
@@ -114,7 +115,9 @@ func run() -> void:
 		_shop = _main.get_node("%Shop")
 		_camera = _shop.get_node("%Camera")
 		await process_frame
+		game.day_started.connect(_check_checkpoint)  # after Main's, which saves it
 		await _play_week(each)
+		game.day_started.disconnect(_check_checkpoint)
 		_main.queue_free()
 		await process_frame
 		_errors.lines.clear()  # freeing the finale headless logs "Parameter material is null"; test_finale does too
@@ -287,6 +290,24 @@ func _check_restore() -> void:
 	var after: Dictionary = game.snapshot()
 	var changed := before.keys().filter(func(key: String) -> bool: return after.get(key) != before[key])
 	check("%s: restore refuses nothing and keeps every key" % _where(), [refused, changed], ["", []])
+
+
+# As a day starts: the checkpoint that Main just saved reads back as the state and the running copies.
+func _check_checkpoint() -> void:
+	var save: Variant = load(SAVE_GAME_PATH).call(&"read")
+	if not save is Resource:
+		check("%s: the checkpoint reads back" % _where(), save, "a SaveGame")
+		return
+	var copies: Variant = save.call(&"running_copies")
+	if copies is String:
+		check("%s: the checkpoint's running copies load" % _where(), copies, "")
+		return
+	var state: Dictionary = save.get(&"state").duplicate(true)
+	for job: Dictionary in state.get("jobs", []):
+		check("%s: the checkpoint says whether job %d has its break" % [_where(), job.get("slot", -1)], job.get("broken"), game.jobs.filter(func(j: Job) -> bool: return j.slot == job.get("slot")).front().broken)
+		job.erase("broken")
+	check("%s: the checkpoint holds the state" % _where(), state, game.snapshot())
+	check("%s: the checkpoint holds each running copy as it is" % _where(), [plain(copies[0]), plain(copies[1])], [plain(game.setups), plain(game.new_part_setups)])
 
 
 # The next step with [param job]: look it up, repair it, test it. False when there is none.
