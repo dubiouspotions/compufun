@@ -55,8 +55,9 @@ const RUNTIME_FIELDS: Dictionary[String, Array] = {
 	"res://win95/email.gd": [],
 }
 
-## Where the checkpoint lives. A test points it at its own folder.
-static var path: String = "user://save.res"
+## Where the checkpoint lives. A test points it at its own folder. The name is the game's own: on
+## itch.io, every Godot game in a browser shares one user://.
+static var path: String = "user://compufun_save.res"
 
 ## The format of this checkpoint (see [constant VERSION]).
 @export var version: int = VERSION

@@ -7,10 +7,11 @@ closed tab or a freeze loses at most part of one day. The code is `Godot/save_ga
 
 - **Main writes the checkpoint as each day starts** (`Game.day_started`), in the morning before the
   shop opens. Nobody walks, talks or calls then, so the state is safe to restore.
-- **The file is `user://save.res`.** On the web, Godot keeps `user://` in the browser's IndexedDB,
-  so the checkpoint survives a refresh and a closed tab. The write goes to `save.new.res`, reads it
-  back, then renames it over `save.res`. A failed write keeps the last good checkpoint, and Main
-  shows a box that says so.
+- **The file is `user://compufun_save.res`.** On the web, Godot keeps `user://` in the browser's
+  IndexedDB, so the checkpoint survives a refresh and a closed tab, also in itch.io's iframe. Every
+  Godot game on itch.io shares one `user://` there, so the name is the game's own. The write goes
+  to `compufun_save.new.res`, reads it back, then renames it over the checkpoint. A failed write
+  keeps the last good checkpoint, and Main shows a box that says so.
 - **The loading screen asks.** While a checkpoint is there, it shows **Continue (day N)** and **New
   game** under the logo, and the game waits. Continue puts the checkpoint into `Game`, and Main does
   not start day 1 (`Main.resumed`). New game starts day 1, and day 1's checkpoint replaces the old one.
