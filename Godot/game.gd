@@ -2,7 +2,7 @@ extends Node
 ## The state that the whole game shares (autoload "Game"): the day, the visitor, the jobs on the
 ## counter, the computer in focus, the cable, the phone, the printout that the player carries, the
 ## view, the flags and the conversations that have played. Scenes call its methods, and re-read the
-## state on [signal changed].
+## state on [signal changed]. New state must also go into the save: docs/save-game.md.
 
 ## Emitted after every change of the state. Listeners re-read the whole state.
 signal changed
@@ -11,6 +11,8 @@ signal printout_refused
 ## Emitted when the player tries to take a piece that would come into an empty hand while the hand
 ## holds one; nothing changed.
 signal hand_refused
+## Emitted after [method start_day] set up the morning of a new day, after [signal changed].
+signal day_started
 
 enum Phase {
 	IDLE, ## No day has started.
@@ -318,6 +320,7 @@ func start_day(new_day: Day) -> void:
 		_start_talk()
 	jump += 1
 	changed.emit()
+	day_started.emit()
 
 
 func go_to_view(view_name: StringName) -> void:
@@ -1487,6 +1490,8 @@ func _job_snapshot(job: Job) -> Dictionary:
 ## arrivals, an empty counter, an empty hand and trash, no printout, no flags, nothing seen, no
 ## CompuFunDB search or start-up, the daypart of the arrivals, the RIGHT alley end in and out, no
 ## Disk Defragmenter run on a job without defrag_started; a missing view keeps the current one.
+## A job's "broken", which only a checkpoint (SaveGame) holds, says whether its running copy already
+## has the problem's break; without it, only the same visit as before keeps its break.
 ## The conversation follows from the rest. Returns "" or why it refused; a refusal keeps the state.
 ## Keys in [constant RETIRED_KEYS] are ignored, with what they held.
 func restore(state: Dictionary) -> String:
@@ -1557,8 +1562,9 @@ func restore(state: Dictionary) -> String:
 		if not bool(data.get("blocker", true)):
 			job.blocker = null
 		job.software_fixed = bool(data.get("software_fixed", false))
-		# The same visit as before keeps its broken running copy, which the player may have fixed since.
-		job.broken = jobs.any(func(j: Job) -> bool: return j.order == job.order and j.customer == errand_customer and j.broken)
+		# The same visit as before keeps its broken running copy, which the player may have fixed since;
+		# a checkpoint (SaveGame) says so with "broken".
+		job.broken = bool(data.get("broken", jobs.any(func(j: Job) -> bool: return j.order == job.order and j.customer == errand_customer and j.broken)))
 		job.powered = bool(data.get("powered", false))
 		job.skips_boot = bool(data.get("skips_boot", false))
 		job.cd_tray_open = bool(data.get("cd_tray_open", false))

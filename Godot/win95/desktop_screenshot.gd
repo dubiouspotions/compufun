@@ -17,6 +17,13 @@ const SIZE := Vector2i(640, 480)
 @export_range(0.0, 2.0) var dither := 0.0
 ## The picture has been drawn, or is being drawn.
 var taken := false
+## The picture as drawn, which the texture shows; null until then. Kept here, as a checkpoint
+## (SaveGame) can't count on reading a texture's picture back from the GPU.
+@export_storage var picture: Image:
+	set(value):
+		picture = value
+		if value != null:
+			set_image(value)
 
 
 func _init() -> void:

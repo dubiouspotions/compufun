@@ -115,7 +115,8 @@ fail it. `run()` may `await`, for example `await process_frame` after adding a s
 Every Godot process of the project shares one user folder (`user://`), across all checkouts and
 every test that runs at the same time. A test that writes files writes them in `user_dir()`, a
 folder of its own process that `test.gd` removes when the test ends; a fixed folder in `user://`
-lets two runs read and wipe each other's files.
+lets two runs read and wipe each other's files. The checkpoint (`SaveGame.path`) goes there too, so a
+test never touches the player's.
 
 ## Export
 

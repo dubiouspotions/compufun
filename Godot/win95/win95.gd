@@ -447,7 +447,7 @@ func _take_screenshot(shot: DesktopScreenshot) -> void:
 	if image == null or image.is_empty():
 		push_error("Win95: the desktop screenshot of the prank drew nothing, so the wallpaper stays black")
 		return
-	shot.set_image(image)
+	shot.picture = image
 
 
 # Before the desktop's icons are remade, each one still there keeps the place where the player saw it,

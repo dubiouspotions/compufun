@@ -68,6 +68,7 @@ whole spec.
 |---|---|
 | Any GDScript | [docs/code-standard.md](docs/code-standard.md) |
 | Structure: a scene tree, resource type, folder, autoload or buffer | [wiki/Architecture.md](wiki/Architecture.md), [docs/architecture.md](docs/architecture.md) |
+| State: a field of `Game`, `Job`, `Win95Setup` or `Win95File` | [docs/save-game.md](docs/save-game.md) |
 | Gameplay or story | [wiki/Game-Concept-&-Loop.md](wiki/Game-Concept-&-Loop.md), [wiki/Storyline.md](wiki/Storyline.md) |
 
 ## The wiki

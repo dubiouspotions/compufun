@@ -39,6 +39,9 @@ bullets or other separators, so that tools can parse every glossary the same way
 **Tested**: A fixed computer whose Windows desktop the player has seen stay up, for the problem's `hangs_after` seconds (`Job.tested`). Breaking the computer again clears it. Only a fixed and tested computer is done: its post-it shows the check, and the player can call its customer. CompuFunDB ends every repair but a software-only one with the Test step, "Connect it, switch it on and watch Windows stay up": a software fix lands on a running Windows, which tests it at once.
 *Avoid:* checked, verified.
 
+**Checkpoint**: The state that the save keeps: the state at the start of the last day that began, with every computer's running copy (`SaveGame`, [save-game.md](save-game.md)). Continue on the loading screen goes back to it.
+*Avoid:* save file, savegame, save slot.
+
 **CompuFunDB**: The database on the work computer. The player searches it for a symptom, ticks the checks that are true on the computer, which rules causes out, and prints the fix of the cause they pick. It reads every `Problem` file; `Game` holds the search (`DbSearch`).
 *Avoid:* Company Database, BBS, database.
 
