@@ -22,11 +22,11 @@ const _MessageBox := preload("res://win95/message_box.gd")
 ## The text on the black screen after the last day.
 @export_multiline var week_over_text: String = "That was the week at CompuFun.\nThanks for playing!"
 ## How long the shop stays in the evening light after closing, in seconds.
-@export var dusk_seconds: float = 3.0
+@export var dusk_seconds: float = 0.5
 ## How long each fade of the screen and the sound takes, in seconds.
 @export var fade_seconds: float = 2.0
 ## How long the screen stays black and silent, in seconds.
-@export var black_seconds: float = 5.0
+@export var black_seconds: float = 2.0
 ## How long the day's title shows before the shop fades in, in seconds.
 @export var title_seconds: float = 3.0
 ## The days whose title glitches on the black screen, a hint of Cambion.
