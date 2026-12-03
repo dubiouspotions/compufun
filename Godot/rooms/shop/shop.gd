@@ -118,6 +118,10 @@ const STORAGE: StringName = &"Storage"
 @export var pop_up_shake_seconds: float = 0.7
 @export var pop_up_stay_seconds: float = 1.2
 @export var pop_up_step_seconds: float = 0.6
+## Scenes that come on screen only once the player zooms in on a computer, such as the screwdriver
+## beside it: warm_up shows each in the Workview for one frame, so that their shaders compile behind
+## the loading screen.
+@export var warm_up_scenes: Array[PackedScene] = [preload("res://props/screwdriver.tscn")]
 
 ## Whether the work computer runs; its fans hum while it does.
 var work_computer_running: bool = false:
@@ -201,26 +205,70 @@ func _ready() -> void:
 	_sync()
 
 
-## The view marker with this name, or null (with an error) when the room has none.
-## Shows a part in the hand, then every view, to the camera for one frame each, so that the renderer
-## compiles each shader now and not on the player's first turn or take (a first turn stalled for 100
-## to 200 ms, a first take for 90 ms). The camera ends where it began. The loading screen awaits it
-## while it still covers the game.
+## Shows a part in the hand, then every view, to the camera for one frame each, with a computer on
+## the counter and, in the Workview, each of warm_up_scenes beside it, so that the renderer compiles
+## each shader now and not on the player's first turn, take, drop-off or zoom (a first turn stalled
+## for 100 to 200 ms, a first take for 90 ms, a first zoom in the web build for 400 ms). The camera
+## ends where it began. The loading screen awaits it while it still covers the game.
 func warm_up() -> void:
 	var home := _camera.global_transform
 	var home_fov := _camera.view_fov
 	await _hand.warm_up(Part.every()[0])
+	var sample := _sample_job() if Game.jobs.is_empty() else null
+	if sample != null:
+		_job_slots.show_jobs([sample], true)
 	for node: Node in _views.get_children():
 		var marker := node as ViewMarker
 		if marker == null:
 			continue
 		_camera.global_transform = marker.global_transform
 		_camera.view_fov = marker.fov
+		var shown: Array[Node3D] = []
+		if marker.name == WORKVIEW:
+			shown = _show_warm_up_scenes()
 		await RenderingServer.frame_post_draw
+		for each: Node3D in shown:
+			each.queue_free()
+	if sample != null:
+		_job_slots.show_jobs(Game.jobs, true)
 	_camera.global_transform = home
 	_camera.view_fov = home_fov
 
 
+# A job for the first customer of the week who has a computer, for warm_up to show one on the
+# counter; null when nobody has one.
+func _sample_job() -> Job:
+	if Game.week == null:
+		return null
+	for each_day: Day in Game.week.days:
+		for errand: Errand in each_day.errands:
+			if errand != null and errand.customer != null and errand.customer.computer != null:
+				return Job.new(errand.customer, null, 0, 0)
+	return null
+
+
+# Instances each of warm_up_scenes where the first computer on the counter stands, so that the same
+# lights reach it (each light makes its own shader variant), for warm_up.
+func _show_warm_up_scenes() -> Array[Node3D]:
+	var shown: Array[Node3D] = []
+	var slot := _job_slots.slot_marker(0)
+	if slot == null:
+		return shown
+	for scene: PackedScene in warm_up_scenes:
+		var node := scene.instantiate()
+		var each := node as Node3D
+		if each == null:
+			push_error("Shop.warm_up: %s has no Node3D root" % scene.resource_path)
+			if node != null:
+				node.free()
+			continue
+		add_child(each)
+		each.global_position = slot.global_position
+		shown.append(each)
+	return shown
+
+
+## The view marker with this name, or null (with an error) when the room has none.
 func view_marker(view_name: StringName) -> ViewMarker:
 	var marker := _views.get_node_or_null(NodePath(String(view_name))) as ViewMarker
 	if marker == null:

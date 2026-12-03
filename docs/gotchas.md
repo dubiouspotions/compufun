@@ -19,6 +19,12 @@ shader the first time something that uses it is on screen, and each view has thi
 shows. Measured 2026-11-21: the first turn right 100 to 193 ms, the second 5 ms. `Shop.warm_up()`
 shows every view for one frame behind the loading screen; with it, the first turn takes 5 ms. A new
 view, or a thing that first appears later (a ghost, an outline), can stall again: warm it up too.
+The web build pays more: the browser compiles each new shader variant on the main thread, 80 to 160
+ms each on an M5 Max the first time a page runs (the browser caches them after), so the first zoom
+on day 1's first computer froze for 420 ms there. A light makes its own variant, so warm a thing up
+where the lights that reach it in play reach it. `Shop.warm_up` shows a computer on the counter and
+`warm_up_scenes` (the screwdriver) beside it. To find what compiles at a moment, wrap
+`WebGL2RenderingContext.prototype.linkProgram` in the page and log each call. — 2026-12-03
 
 **A frame stalls each time a material made with `StandardMaterial3D.new()` comes on screen.** Godot
 builds a BaseMaterial3D's shader from its features and frees the shader with the last material that
