@@ -22,3 +22,7 @@ enum Screen { NONE, COMPUFUN_DB, WIN95, WORKVIEW }
 @export_range(20.0, 100.0) var fov: float = 50.0
 ## How long the camera takes to turn to this view, in seconds; 0 uses the room's turn_seconds.
 @export_range(0.0, 10.0, 0.05, "suffix:s") var turn_seconds: float = 0.0
+
+## While true the player can't go to this view, with a key, a button or a hotspot; Game.go_to_view
+## still can. A sign holds the player out of a room for a moment with it.
+var held: bool = false

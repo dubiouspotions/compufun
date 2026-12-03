@@ -59,8 +59,8 @@ func _ready() -> void:
 		view.outside_clicked.connect(_click_outside_screen)
 	# Right before drawing, after the camera tween moved: the copy never lags behind the 3D screen.
 	RenderingServer.frame_pre_draw.connect(_follow_camera)
-	_shop.view_requested.connect(Game.go_to_view)
-	_nav.view_requested.connect(Game.go_to_view)
+	_shop.view_requested.connect(_request_view)
+	_nav.view_requested.connect(_request_view)
 	_nav.focus_requested.connect(Game.focus_job)
 	_shop.swiped.connect(_on_swiped)
 	_shop.back_strip_hovered.connect(func(on: bool) -> void: _nav.show_back_strip(on, _shop.back_strip_height))
@@ -190,7 +190,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"look_up") and Game.view == &"Main" and _shop.centred_job() != null:
 		_shop.work_on(_shop.centred_job())
 	elif event.is_action_pressed(&"look_up") and marker.up != &"":
-		Game.go_to_view(marker.up)
+		_request_view(marker.up)
 	elif event.is_action_pressed(&"go_back"):
 		_turn(&"back")
 	else:
@@ -259,7 +259,14 @@ func _hotspot_beside_screen(at: Vector2) -> Hotspot:
 func _go_back() -> void:
 	var marker := _shop.view_marker(Game.view)
 	if marker != null:
-		Game.go_to_view(marker.back)
+		_request_view(marker.back)
+
+
+# The player asks for a view: a held one (ViewMarker.held) stays shut.
+func _request_view(view: StringName) -> void:
+	var marker := _shop.view_marker(view) if view != &"" else null
+	if marker == null or not marker.held:
+		Game.go_to_view(view)
 
 
 func _sync() -> void:

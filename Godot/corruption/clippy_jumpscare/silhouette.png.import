@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d1eltclq5o1r"
-path="res://.godot/imported/clippy.png-652fd2edac594d582013dd3a7ce25e9f.ctex"
+uid="uid://cb0ns4x38bunt"
+path="res://.godot/imported/silhouette.png-b1e453e230e49bd8ed3b9b1bd10bfc2c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://corruption/clippy_jumpscare/clippy.png"
-dest_files=["res://.godot/imported/clippy.png-652fd2edac594d582013dd3a7ce25e9f.ctex"]
+source_file="res://corruption/clippy_jumpscare/silhouette.png"
+dest_files=["res://.godot/imported/silhouette.png-b1e453e230e49bd8ed3b9b1bd10bfc2c.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

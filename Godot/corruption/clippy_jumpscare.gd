@@ -1,44 +1,31 @@
 extends CorruptionSign
-## A jump scare, armed at stage 1: the next time the player enters the Storage view, the lights go
-## out, a life-size Clippy flashes up in the dark for a blink or two, and the lights come back
-## without him. Then stage 2, done. From the moment the player enters, they can't move, and the turn
-## buttons hide, until the lights are back.
+## The storage lamp fails, seen through the doorway from the Left View. Armed at stage 1, and only once
+## Clippy is gone from every computer (the sign no_clippy): the next time the player looks left, the
+## storage bulb flickers off and on, and in one flash a glitched, faceless silhouette of a human-sized
+## paper clip stands just inside the doorway. More flickers follow without it, then the lamp stays on:
+## stage 2, done. The player can turn while it plays, but can't go into the storage room.
 
-const STORAGE_VIEW: StringName = &"Storage"
+const LEFT_VIEW: StringName = &"Left"
+## The sign that takes Clippy from every computer; the scare waits for its flag.
+const CLIPPY_GONE_SIGN: StringName = &"no_clippy"
 
-## The seconds between entering the Storage view and the lights going out: the camera's turn.
-@export var arrive_seconds: float = 0.6
-## How the lights flicker out: seconds dark, then lit, then dark and so on, before they stay out.
-@export var flicker_seconds: PackedFloat32Array = [0.05, 0.08, 0.04, 0.14, 0.06, 0.05]
-## How the lights flicker back: seconds lit, then dark, then lit and so on, before they stay on.
-@export var return_flicker_seconds: PackedFloat32Array = [0.03, 0.05, 0.02, 0.07, 0.03, 0.03]
-## The seconds of dark before the whisper.
-@export var whisper_after_seconds: float = 0.8
-## The seconds of dark before the first flash, from the start of the whisper.
-@export var dark_seconds: float = 2.6
-## The times that Clippy flashes up.
-@export var flashes: int = 2
-## The seconds that each flash shows Clippy.
-@export var flash_seconds: float = 0.1
-## The seconds of dark between two flashes.
-@export var between_seconds: float = 0.15
-## The seconds of dark after the last flash, before the lights come back.
-@export var after_seconds: float = 0.4
-## Who speaks: Clippy's voice.
-@export var voice: VoicePerson
-## Said as the lights go out, with its own effect.
-@export var whisper: DialogueLine
-## Said as Clippy first flashes up, with its own effect; null says nothing.
-@export var shout: DialogueLine
-## Plays from Clippy as he first flashes up; null plays nothing.
-@export var appear_sound: SoundSet
+## The seconds in the Left View before the lamp starts to fail. Turning away before then calls it off
+## until the next look left.
+@export var arrive_seconds: float = 0.8
+## How the lamp flickers: seconds off, then on, then off and so on, from the first off. After the last
+## entry the lamp stays on.
+@export var flicker_seconds: PackedFloat32Array = [0.07, 0.05, 0.11, 0.08, 0.06, 0.12, 0.14, 0.04, 0.09, 0.06, 0.05]
+## The "on" of flicker_seconds that shows the silhouette, counted from 0; its glitch frames
+## (the sprite's hframes) share that "on" evenly.
+@export var silhouette_flash: int = 2
+## The storage lamp: its path from the node in the group storage_room.
+@export var lamp_path: NodePath = ^"Light"
 
 var _scare: Tween
-var _dark: bool = false
+var _lamp: HangingBulb
+var _held: bool = false
 
-@onready var _clippy: Node3D = %Clippy
-@onready var _lights_out: CanvasItem = %LightsOut
-@onready var _voice: VoicePlayer = %Voice
+@onready var _silhouette: Sprite3D = %Silhouette
 
 
 func _ready() -> void:
@@ -46,97 +33,87 @@ func _ready() -> void:
 	if room == null:
 		push_error("clippy_jumpscare: no Node3D in the group storage_room")
 	else:
-		_clippy.global_transform = room.global_transform * _clippy.transform  # his scene transform is in the room's space
-	_voice.bus = &"Master"  # the Voice bus goes through the Shop bus, which pans the shop to the right while in storage
+		_silhouette.global_transform = room.global_transform * _silhouette.transform  # the scene places it in the room's space
+		_lamp = room.get_node_or_null(lamp_path) as HangingBulb
+		if _lamp == null:
+			push_error("clippy_jumpscare: no HangingBulb at %s from %s" % [lamp_path, room.get_path()])
 	super()
 
 
-# No turns, clicks or swipes while the scare runs.
-func _input(event: InputEvent) -> void:
-	if _scare == null or not _scare.is_running():
-		return
-	var turn := event.is_action(&"turn_left") or event.is_action(&"turn_right") or event.is_action(&"look_up") or event.is_action(&"go_back")
-	if turn or event is InputEventMouseButton or event is InputEventScreenTouch or event is InputEventScreenDrag:
-		get_viewport().set_input_as_handled()
+func busy() -> bool:
+	return _scare != null and _scare.is_running()
+
+
+func warm_up_nodes() -> Array[Node3D]:
+	var copy := _silhouette.duplicate() as Sprite3D
+	copy.visible = true
+	add_child(copy)
+	return [copy]
 
 
 func _apply(shown_stage: int) -> void:
-	var running := _scare != null and _scare.is_running()
-	if shown_stage != 1:
+	if shown_stage != 1 or Game.flag(Game.sign_flag(CLIPPY_GONE_SIGN)) == 0:
 		_stop()
-		return
-	if running and Game.view != STORAGE_VIEW:
-		var seen := _dark
-		_stop()
-		if seen:
-			set_stage.call_deferred(2)
-	elif not running and Game.view == STORAGE_VIEW:
+	elif not busy() and Game.view == LEFT_VIEW:
 		_start()
+	elif busy() and Game.view != LEFT_VIEW and _scare.get_total_elapsed_time() < arrive_seconds:
+		_stop()
 
 
 func _start() -> void:
-	_hold(true)
+	if _lamp == null:
+		return
 	_scare = create_tween()
+	_scare.tween_callback(_hold.bind(true))  # in the tween: Shop's view markers aren't ready during our _ready
 	_scare.tween_interval(arrive_seconds)
+	var frames := _silhouette.hframes
+	var ons := 0
 	for i: int in flicker_seconds.size():
-		_scare.tween_callback(_show.bind(i % 2 == 0, false))
-		_scare.tween_interval(flicker_seconds[i])
-	_scare.tween_callback(_show.bind(true, false))
-	_scare.tween_interval(whisper_after_seconds)
-	_scare.tween_callback(_say.bind(whisper))
-	_scare.tween_interval(dark_seconds)
-	for flash: int in flashes:
-		if flash > 0:
-			_scare.tween_interval(between_seconds)
-		_scare.tween_callback(_show.bind(false, true))
-		if flash == 0:
-			_scare.tween_callback(_appear)
-		_scare.tween_interval(flash_seconds)
-		_scare.tween_callback(_show.bind(true, false))
-	_scare.tween_interval(after_seconds)
-	for i: int in return_flicker_seconds.size():
-		_scare.tween_callback(_show.bind(i % 2 == 1, false))
-		_scare.tween_interval(return_flicker_seconds[i])
+		var on := i % 2 == 1
+		_scare.tween_callback(func() -> void: _lamp.flickered_off = not on)
+		if on:
+			ons += 1
+		if on and ons - 1 == silhouette_flash:
+			for frame: int in frames:
+				_scare.tween_callback(_show_silhouette.bind(frame))
+				_scare.tween_interval(flicker_seconds[i] / frames)
+			_scare.tween_callback(_show_silhouette.bind(-1))
+		else:
+			_scare.tween_interval(flicker_seconds[i])
 	_scare.tween_callback(_finish)
 
 
 func _finish() -> void:
 	_scare = null  # done: the stage change below must not kill the tween that calls this
-	_show(false, false)
-	_hold(false)
+	_stop()
 	set_stage(2)
-
-
-func _say(line: DialogueLine) -> void:
-	if line != null:
-		_voice.say(line, voice, line.effect)
-
-
-func _appear() -> void:
-	_say(shout)
-	if appear_sound != null:
-		appear_sound.play_at(_clippy)
 
 
 func _stop() -> void:
 	if _scare != null:
 		_scare.kill()
-		_voice.hush()  # cut short; a finished scare lets the shout ring out
-		_hold(false)
-	_show(false, false)
+		_scare = null
+	_show_silhouette(-1)
+	if _lamp != null:
+		_lamp.flickered_off = false
+	_hold(false)
 
 
-# Hides the turn buttons while [param on].
+# Holds the player out of the storage room while [param on].
 func _hold(on: bool) -> void:
-	var ui := get_tree().get_first_node_in_group(&"ui_layer")
-	var nav := ui.get_node_or_null("%ViewNav") as Control if ui != null else null
-	if nav == null:
-		push_error("clippy_jumpscare: no %ViewNav under the group ui_layer")
+	if on == _held:
 		return
-	nav.visible = not on
+	_held = on
+	var room := shop()
+	if room == null:
+		push_error("clippy_jumpscare: %s is not inside a Shop" % get_path())
+		return
+	var marker := room.view_marker(Shop.STORAGE)
+	if marker != null:
+		marker.held = on
 
 
-func _show(dark: bool, clippy: bool) -> void:
-	_dark = dark or clippy
-	_lights_out.visible = dark
-	_clippy.visible = clippy
+# Shows glitch frame [param frame] of the silhouette; -1 hides it.
+func _show_silhouette(frame: int) -> void:
+	_silhouette.visible = frame >= 0
+	_silhouette.frame = maxi(frame, 0)

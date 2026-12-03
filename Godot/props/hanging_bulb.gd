@@ -1,3 +1,4 @@
+class_name HangingBulb
 extends Node3D
 ## A bare bulb on a cord; the origin is where the cord meets the ceiling. The bulb is off while the
 ## story flag [member off_flag] is set; while it is lit, it hums faintly on the mains.
@@ -13,6 +14,14 @@ extends Node3D
 ## The views (Game.view) in which the shadow renders even while [member shadow_bounds] is out of
 ## sight, for the light that it shapes outside the box.
 @export var shadow_views: Array[StringName] = []
+
+## True switches the bulb off whatever [member off_flag] says, as a loose wire does; a sign flickers
+## it and sets it back to false when done.
+var flickered_off: bool = false:
+	set(value):
+		flickered_off = value
+		if is_node_ready():
+			_sync()
 
 var _shadow_seen: VisibleOnScreenNotifier3D
 
@@ -34,7 +43,7 @@ func _ready() -> void:
 
 
 func _sync() -> void:
-	var on := off_flag == &"" or Game.flag(off_flag) == 0
+	var on := (off_flag == &"" or Game.flag(off_flag) == 0) and not flickered_off
 	_light.visible = on
 	_light.shadow_enabled = _casts_shadow and (_shadow_seen == null or _shadow_seen.is_on_screen() or Game.view in shadow_views)
 	_bulb.material_override = lit_material if on else off_material
