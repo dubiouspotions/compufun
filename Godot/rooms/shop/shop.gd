@@ -206,10 +206,13 @@ func _ready() -> void:
 
 
 ## Shows a part in the hand, then every view, to the camera for one frame each, with a computer on
-## the counter and, in the Workview, each of warm_up_scenes beside it, so that the renderer compiles
-## each shader now and not on the player's first turn, take, drop-off or zoom (a first turn stalled
-## for 100 to 200 ms, a first take for 90 ms, a first zoom in the web build for 400 ms). The camera
-## ends where it began. The loading screen awaits it while it still covers the game.
+## the counter, each corruption sign's [method CorruptionSign.warm_up_nodes] and, in the Workview, each
+## of warm_up_scenes beside it, so that the renderer compiles each shader now and not on the player's
+## first turn, take, drop-off or zoom (a first turn stalled for 100 to 200 ms, a first take for 90 ms,
+## a first zoom in the web build for 400 ms). It shows the views twice: as lit now, then with every
+## light and lamp glow in the shop on, as later dayparts light them (the lamps that came on in the
+## first afternoon stalled for 40 to 70 ms each). The camera and the lights end as they began. The
+## loading screen awaits it while it still covers the game.
 func warm_up() -> void:
 	var home := _camera.global_transform
 	var home_fov := _camera.view_fov
@@ -217,22 +220,53 @@ func warm_up() -> void:
 	var sample := _sample_job() if Game.jobs.is_empty() else null
 	if sample != null:
 		_job_slots.show_jobs([sample], true)
-	for node: Node in _views.get_children():
-		var marker := node as ViewMarker
-		if marker == null:
-			continue
-		_camera.global_transform = marker.global_transform
-		_camera.view_fov = marker.fov
-		var shown: Array[Node3D] = []
-		if marker.name == WORKVIEW:
-			shown = _show_warm_up_scenes()
-		await RenderingServer.frame_post_draw
-		for each: Node3D in shown:
-			each.queue_free()
+	var sign_nodes: Array[Node3D] = []
+	for node: Node in get_tree().get_nodes_in_group(CorruptionSign.GROUP):
+		sign_nodes.append_array((node as CorruptionSign).warm_up_nodes())
+	for lit: bool in [false, true]:
+		var lights_on: Dictionary[Node3D, float] = {}
+		if lit:
+			lights_on = _light_everything()
+		for node: Node in _views.get_children():
+			var marker := node as ViewMarker
+			if marker == null:
+				continue
+			_camera.global_transform = marker.global_transform
+			_camera.view_fov = marker.fov
+			var shown: Array[Node3D] = []
+			if marker.name == WORKVIEW:
+				shown = _show_warm_up_scenes()
+			await RenderingServer.frame_post_draw
+			for each: Node3D in shown:
+				each.queue_free()
+		for each: Node3D in lights_on:
+			each.visible = false
+			if each is Light3D:
+				(each as Light3D).light_energy = lights_on[each]
+	for each: Node3D in sign_nodes:
+		each.queue_free()
 	if sample != null:
 		_job_slots.show_jobs(Game.jobs, true)
 	_camera.global_transform = home
 	_camera.view_fov = home_fov
+
+
+# Shows every hidden light in the shop, at an energy above 0, and every hidden lamp glow, for warm_up;
+# returns each with the energy that it had (0 for a glow).
+func _light_everything() -> Dictionary[Node3D, float]:
+	var shown: Dictionary[Node3D, float] = {}
+	var nodes: Array[Node] = find_children("*", "Light3D", true, false)
+	nodes.append_array(get_tree().get_nodes_in_group(&"lamp_glow"))
+	for node: Node in nodes:
+		var each := node as Node3D
+		if each == null or each.visible:
+			continue
+		var light := each as Light3D
+		shown[each] = light.light_energy if light != null else 0.0
+		if light != null and light.light_energy <= 0.0:
+			light.light_energy = 1.0
+		each.visible = true
+	return shown
 
 
 # A job for the first customer of the week who has a computer, for warm_up to show one on the

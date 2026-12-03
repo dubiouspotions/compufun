@@ -23,7 +23,11 @@ The web build pays more: the browser compiles each new shader variant on the mai
 ms each on an M5 Max the first time a page runs (the browser caches them after), so the first zoom
 on day 1's first computer froze for 420 ms there. A light makes its own variant, so warm a thing up
 where the lights that reach it in play reach it. `Shop.warm_up` shows a computer on the counter and
-`warm_up_scenes` (the screwdriver) beside it. To find what compiles at a moment, wrap
+`warm_up_scenes` (the screwdriver) beside it. A light that turns on later (the ceiling lights in the
+first afternoon, the lamps at dusk) makes new variants for everything that it reaches, so warm_up
+shows the views a second time with every light on. A sign that draws something new later, such as
+posters_bounce's trail, returns copies of it from `CorruptionSign.warm_up_nodes`, placed where the
+lights of play reach them. To find what compiles at a moment, wrap
 `WebGL2RenderingContext.prototype.linkProgram` in the page and log each call. — 2026-12-03
 
 **A frame stalls each time a material made with `StandardMaterial3D.new()` comes on screen.** Godot
@@ -31,7 +35,8 @@ builds a BaseMaterial3D's shader from its features and frees the shader with the
 uses it, so a new material after the old one was freed compiles the shader again. Measured
 2026-12-03: the photo relief's plain back of the head (a `StandardMaterial3D` per pose change) cost 70
 to 85 ms of draw at every event pop-up. Use a ShaderMaterial of a shader that stays in use, such as
-psx_world, as `CustomerBody` now does.
+psx_world, as `CustomerBody` now does. To warm up such a shader, keep a material that uses it, as
+`PostersBounce._warmed` does.
 
 **The editor saves scenes and resources with data missing, or one scene's content under another
 scene's path.** We saw this after other Godot processes (headless `--import` runs and test runs)

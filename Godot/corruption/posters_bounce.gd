@@ -18,6 +18,8 @@ const STAYS: StringName = &"solitaire_stays"
 const MAX_STEPS: int = 1000
 ## How much nearer than the copy before it each copy sorts, in metres: more than the shop is deep.
 const LAYER_METRES: float = 100.0
+## warm_up_nodes copies each sheet at every this many steps of its fall.
+const WARM_UP_STEP: int = 6
 const _PSX_WORLD := preload("res://shaders/psx_world.gdshader")
 const _PSX_LAYERED := preload("res://shaders/psx_world_layered.gdshader")
 
@@ -77,6 +79,8 @@ var _clock: float = 0.0
 var _copies: int = 0
 # Each sheet material's twin in the transparent pass, where sorting_offset orders the copies.
 var _layered: Dictionary[Material, Material] = {}
+# The twins that warm_up_nodes made: Godot frees a BaseMaterial3D's shader with its last material.
+var _warmed: Array[Material] = []
 
 @onready var _trail: Node3D = %Trail
 
@@ -272,18 +276,42 @@ func _leave_copy(meshes: Array[GeometryInstance3D]) -> void:
 	for mesh: GeometryInstance3D in meshes:
 		if not mesh.is_visible_in_tree():
 			continue
-		var copy: GeometryInstance3D
-		if mesh is Label3D:  # a label draws in the transparent pass on its own
-			copy = mesh.duplicate(0) as Label3D
-		else:
-			copy = MeshInstance3D.new()
-			(copy as MeshInstance3D).mesh = (mesh as MeshInstance3D).mesh
-			copy.material_override = _layered_material(mesh as MeshInstance3D)
+		var copy := _copy_of(mesh)
 		copy.sorting_offset = _copies * LAYER_METRES
 		_copies += 1
-		copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_trail.add_child(copy)
 		copy.global_transform = mesh.global_transform
+
+
+func _copy_of(mesh: GeometryInstance3D) -> GeometryInstance3D:
+	var copy: GeometryInstance3D
+	if mesh is Label3D:  # a label draws in the transparent pass on its own
+		copy = mesh.duplicate(0) as Label3D
+	else:
+		copy = MeshInstance3D.new()
+		(copy as MeshInstance3D).mesh = (mesh as MeshInstance3D).mesh
+		copy.material_override = _layered_material(mesh as MeshInstance3D)
+	copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return copy
+
+
+## Copies of every sheet's meshes at every [constant WARM_UP_STEP]th step of its fall, where the
+## lights that reach the trail in play reach them.
+func warm_up_nodes() -> Array[Node3D]:
+	var copies: Array[Node3D] = []
+	for index: int in _sheets.size():
+		var sheet := _sheets[index]
+		var path := _path_of(sheet)
+		var to_sheet := sheet.global_transform.affine_inverse()
+		for mesh: GeometryInstance3D in _meshes[index]:
+			var on_sheet := to_sheet * mesh.global_transform
+			for step: int in range(0, path.size(), WARM_UP_STEP) + [path.size() - 1]:
+				var copy := _copy_of(mesh)
+				add_child(copy)
+				copy.global_transform = path[step] * on_sheet
+				copies.append(copy)
+	_warmed.append_array(_layered.values())
+	return copies
 
 
 func _remove_copies() -> void:

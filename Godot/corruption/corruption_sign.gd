@@ -73,6 +73,14 @@ func busy() -> bool:
 	return false
 
 
+## New nodes, in the tree, that draw what the sign draws later with materials, or in places, that
+## the shop doesn't show at the start, such as a trail of copies across the floor. Shop.warm_up shows
+## them to every view for one frame, so that their shaders compile behind the loading screen, then
+## frees them. The sign must not keep them. Empty by default.
+func warm_up_nodes() -> Array[Node3D]:
+	return []
+
+
 ## Shows [param shown_stage] (0: the shop as it was). Runs on every change of the game, so it must
 ## converge on that stage from any state, and a 0 must undo the sign completely.
 func _apply(_shown_stage: int) -> void:
