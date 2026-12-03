@@ -3,9 +3,181 @@
 [ext_resource type="Script" path="res://parts/floppy_disk.gd" id="1_part"]
 [ext_resource type="PackedScene" path="res://props/floppy_disk.tscn" id="2_model"]
 [ext_resource type="Resource" path="res://sounds/chord_low.tres" id="3_trash"]
+[ext_resource type="Texture2D" path="res://materials/textures/upgrade_floppy_label.png" id="4_label"]
+[ext_resource type="Script" path="res://win95/win95_file.gd" id="5_file"]
+[ext_resource type="Texture2D" path="res://win95/theme/icons_extracted/computer_install_software_32.png" id="6_setup_icon"]
+[ext_resource type="Texture2D" path="res://win95/theme/icons/document_config_32.png" id="7_inf_icon"]
+[ext_resource type="Texture2D" path="res://win95/theme/icons/document_text_32.png" id="8_text_icon"]
+[ext_resource type="Texture2D" path="res://win95/theme/icons/file_unknown_32.png" id="9_unknown_icon"]
+[ext_resource type="PackedScene" path="res://win95/upgrade_setup.tscn" id="10_setup"]
+
+[sub_resource type="Resource" id="setup"]
+script = ExtResource("5_file")
+name = "SETUP.EXE"
+icon = ExtResource("6_setup_icon")
+program = ExtResource("10_setup")
+bytes = 5184
+modified = "Tuesday, May 14, 1996 1:22:10 AM"
+
+[sub_resource type="Resource" id="inf"]
+script = ExtResource("5_file")
+name = "SETUP.INF"
+icon = ExtResource("7_inf_icon")
+contents = "; SETUP.INF
+;
+; This is the main Setup information file for the Windows 95
+; upgrade product.
+;
+; Copyright (c) 1993-1995 Microsoft Corporation
+
+[version]
+signature=\"$CHICAGO$\"
+SetupClass=BASE
+LayoutFile=layout.inf
+Version=4.06.6612
+
+[Setup]
+InstallType=1
+DefaultPath=C:\\WINDOWS
+ProductType=1
+Uninstall=1
+
+[DestinationDirs]
+inf.files           = 17    ; LDID_INF
+help.files          = 18    ; LDID_HELP
+sys.files           = 11    ; LDID_SYS
+
+[BaseWinOptions]
+infs
+
+[infs]
+CopyFiles  = inf.files, sys.files, help.files
+
+[inf.files]
+setup.inf
+layout.inf
+layout1.inf
+precopy.inf
+
+[sys.files]
+setupx.dll
+suexpand.dll
+sysdetmg.dll
+
+[help.files]
+windows.hlp
+windows.cnt
+
+[SourceDisksNames]
+1=\"Windows 95 Upgrade Disk 1\",\"PRECOPY1.CAB\",0
+2=\"Windows 95 Upgrade Disk 1\",\"PRECOPY2.CAB\",0
+3=\"Windows 95 Upgrade Disk 2\",\"WIN95_02.CAB\",0
+4=\"Windows 95 Upgrade Disk 3\",\"WIN95_03.CAB\",0
+5=\"Windows 95 Upgrade Disk 4\",\"WIN95_04.CAB\",0
+6=\"Windows 95 Upgrade Disk 5\",\"WIN95_05.CAB\",0
+7=\"Windows 95 Upgrade Disk 6\",\"WIN95_06.CAB\",0
+8=\"Windows 95 Upgrade Disk 7\",\"WIN95_07.CAB\",0
+9=\"Windows 95 Upgrade Disk 8\",\"WIN95_08.CAB\",0
+10=\"Windows 95 Upgrade Disk 9\",\"WIN95_09.CAB\",0
+11=\"Windows 95 Upgrade Disk 10\",\"WIN95_10.CAB\",0
+12=\"Windows 95 Upgrade Disk 11\",\"WIN95_11.CAB\",0
+13=\"Windows 95 Upgrade Disk 12\",\"WIN95_12.CAB\",0
+14=\"Windows 95 Upgrade Disk 13\",\"WIN95_13.CAB\",0
+
+[Strings]
+Product=\"Windows 95 Upgrade\"
+"
+modified = "Tuesday, May 14, 1996 1:22:10 AM"
+
+[sub_resource type="Resource" id="log"]
+script = ExtResource("5_file")
+name = "SETUPLOG.TXT"
+icon = ExtResource("8_text_icon")
+contents = "[OptionalComponents]
+\"Accessories\"=1
+\"Communications\"=1
+\"Disk Tools\"=1
+\"Multimedia\"=1
+\"Screen Savers\"=1
+\"The Microsoft Network\"=0
+\"Microsoft Exchange\"=0
+\"Microsoft Fax\"=0
+[System]
+Machine=MS_PCI
+ComputerType=AT
+Display=VGA
+Mouse=MSPS2
+Keyboard=KEYBOARD_00000409
+Locale=L0409
+[NameAndOrg]
+Name=\"\"
+Org=\"\"
+Display=0
+[Setup]
+InstallType=1
+Customise=0
+Express=0
+ChangeDir=0
+Network=0
+CleanBoot=0
+Win31FileSystem=0
+CopyFiles=1
+Verify=0
+[Data]
+SourcePath=A:\\
+CmdLine=
+WinVer=3.10
+ExePath=A:\\
+RunVer=4.06.6612
+[Started]
+[Begin]
+LDID 1 set to  A:\\
+LDID a set to  C:\\WINDOWS
+LDID b set to  C:\\WINDOWS\\SYSTEM
+LDID 11 set to  C:\\WINDOWS\\INF
+DCstart
+CAB-FindCabinet Try 'A:\\PRECOPY1.CAB' for command.com
+CAB-FindCabinet Found -> 'A:\\PRECOPY1.CAB-command.com'
+Get command.com now
+Get winboot.sys now
+Get commctrl.dll now
+Get commdlg.dll now
+Get lzexpand.dll now
+Get netapi.dll now
+CAB-FindCabinet Have located continuation cabinet
+CAB-FindCabinet Found -> 'A:\\PRECOPY2.CAB-setupx.dll'
+Get setupx.dll now
+Get shell.dll now
+Get suexpand.dll now
+Get sysdetmg.dll now
+Get ver.dll now
+Get dskmaint.dll now
+Get suwin.exe now
+Get layout.inf now
+Get precopy.inf now
+Files remain
+CAB-FindCabinet Try 'A:\\WIN95_02.CAB' for CMBN32.DLL
+Copying CMBN32.DLL ... 63%"
+modified = "Sunday, May 26, 1996 11:58:42 PM"
+
+[sub_resource type="Resource" id="precopy1"]
+script = ExtResource("5_file")
+name = "PRECOPY1.CAB"
+icon = ExtResource("9_unknown_icon")
+bytes = 480768
+modified = "Tuesday, May 14, 1996 1:22:10 AM"
+
+[sub_resource type="Resource" id="precopy2"]
+script = ExtResource("5_file")
+name = "PRECOPY2.CAB"
+icon = ExtResource("9_unknown_icon")
+bytes = 921088
+modified = "Tuesday, May 14, 1996 1:22:10 AM"
 
 [resource]
 script = ExtResource("1_part")
+label = ExtResource("4_label")
+files = Array[ExtResource("5_file")]([SubResource("setup"), SubResource("inf"), SubResource("log"), SubResource("precopy1"), SubResource("precopy2")])
 display_name = "Floppy disk"
 model = ExtResource("2_model")
 trash_sound = ExtResource("3_trash")

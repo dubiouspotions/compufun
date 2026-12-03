@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://win95/message_box.tscn" id="box"]
+[ext_resource type="Script" path="res://win95/upgrade_setup.gd" id="script"]
+
+[node name="UpgradeSetup" instance=ExtResource("box")]
+script = ExtResource("script")
