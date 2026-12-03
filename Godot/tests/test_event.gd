@@ -79,6 +79,7 @@ func _at_midday_zoomed_in() -> void:
 	tick(0.1)
 	check("in the Main view nobody pops up", game.visitor, null)
 	_zoom_in()
+	check("as he pops up, the event counts as played", game.seen.has("0403/event/1"), true)
 	check("zoomed in on a closed computer, he pops up, calling out", [game.visitor_state, game.visit, game.errand, game.leaving_lines.map(func(l: DialogueLine) -> String: return l.text)], [GAME.VisitorState.POPPING_UP, GAME.Visit.EVENT, skater, ["Hey!"]])
 	check("which isn't an arrival", [game.arrivals, game.daypart], [2, GAME.Daypart.MIDDAY])
 	check("nobody calls while he's in", game.can_pick_up_phone(), false)
@@ -163,8 +164,8 @@ func _restore_and_play() -> void:
 
 # The shop: zooming in lets him jump up only once the view has zoomed in, into a gap beside the
 # computer in focus, from a relief built at the restore; half a second later he stands at the
-# counter and talks. In the Workview of every counter slot, the gap on each side holds his face,
-# halfway to the next slot.
+# counter and talks, and after he has left, he doesn't pop up again. In the Workview of every
+# counter slot, the gap on each side holds his face, halfway to the next slot.
 func _he_rises_where_the_player_looks() -> void:
 	var shop: Node = load("res://rooms/shop/shop.tscn").instantiate()
 	root.add_child(shop)
@@ -176,6 +177,11 @@ func _he_rises_where_the_player_looks() -> void:
 	var reliefs: Dictionary = body.get("_reliefs")
 	var built := reliefs.size()
 	check("the restore built the relief of his pop-up", reliefs.keys().any(func(key: Array) -> bool: return key[0] == (load("res://people/skater_bro/person.tres") as Person).portraits[&"irritated03"]), true)
+	var popped := {}
+	var note_pop_up := func() -> void:
+		if game.visitor_state == GAME.VisitorState.POPPING_UP:
+			popped[game.arrival] = true
+	game.changed.connect(note_pop_up)
 	await create_timer(0.5).timeout
 	game.focus_job(game.jobs[0])
 	game.go_to_view(&"Workview")
@@ -195,6 +201,19 @@ func _he_rises_where_the_player_looks() -> void:
 	check("as he pops up, his relief is the portrait of the pop-up line's mood", [body.get("pose"), front.call()], [&"irritated03", portraits[&"irritated03"]])
 	await create_timer(float(shop.get("pop_up_scare_seconds")) + 0.1).timeout
 	check("half a second later he stands at the counter and talks, his usual relief", [game.visitor_state, body.position.is_zero_approx(), body.get("pose"), front.call()], [GAME.VisitorState.TALKING, true, &"", portraits[&"neutral"]])
+	game.dialogue_finished()
+	for frame: int in 600:
+		if game.visitor == null:
+			break
+		shop.call(&"skip_walk")
+		await process_frame
+	game.go_to_view(&"Main")
+	await create_timer(0.5).timeout
+	game.focus_job(game.jobs[0])
+	game.go_to_view(&"Workview")
+	await create_timer(1.0).timeout
+	check("once he has left, zooming in again lets nobody pop up: the event plays once", [game.visitor, popped.size()], [null, 1])
+	game.changed.disconnect(note_pop_up)
 
 	for slot: int in GAME.MAX_JOBS:
 		var zoomed := MIDDAY.duplicate(true)

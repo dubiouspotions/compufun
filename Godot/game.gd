@@ -1852,8 +1852,8 @@ func waiting_event() -> Errand:
 	return null
 
 
-# Lets the waiting event in: its customer pops up (POPPING_UP) and calls out its pop-up line. True
-# when one came.
+# Lets the waiting event in: its customer pops up (POPPING_UP) and calls out its pop-up line, and
+# the event counts as played from then on. True when one came.
 func _try_event() -> bool:
 	var e := waiting_event()
 	if e == null:
@@ -1861,6 +1861,7 @@ func _try_event() -> bool:
 	_set_visitor(e, Visit.EVENT)
 	visitor_state = VisitorState.POPPING_UP
 	var event := matching_conversation(e, Conversation.Trigger.EVENT)
+	seen[String(event.id)] = true
 	if event.pop_up != null:
 		leaving_lines = [event.pop_up]
 	return true
