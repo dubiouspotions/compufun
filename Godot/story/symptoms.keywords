@@ -8,12 +8,12 @@ Error text at startup: boot, message, disk, start, ram, memory
 Garbled picture: screen, display, artifacts, glitch, blocks, lines, corrupt
 Icons don't open: desktop, click, files, shortcuts, exe, bmp, files, computer
 No parts in the computer: empty, case, missing, hardware, components
-No picture at all: screen, display, black, blank, monitor, signal
+No picture at all: screen, display, black, blank, monitor, signal, computer, doesn't start, won't start, does not start, doesn't boot, won't boot
 No sound: audio, speaker, silent, mute, volume, quiet
 Programs won't start: apps, applications, software, exe, run, open
 Restarts by itself: reboot, reset, turns off, shuts down, crashes
 Slow computer: sluggish, lag, slowly, takes forever
 Sound of heartbeat from computer: noise, beating, thumping, pulse
-Stops before Windows starts: boot, startup, hangs, stuck, freezes
+Stops before Windows starts: boot, startup, hangs, stuck, freezes, computer, doesn't start, won't start, does not start, doesn't boot, won't boot
 Wants a screensaver: screen saver, pipes, idle
 Works without any parts: empty, case, impossible, hardware, components

@@ -63,6 +63,16 @@ func run() -> void:
 	_press(db, KEY_ENTER)
 	check("Enter picks", [game.db_search.query, db.get("_column")], ["No sound", CHECKS])
 
+	for query: String in ["computer doesn't start", "won't start", "doesn't boot"]:
+		var found: PackedStringArray = db.call("_found", query)
+		check("'%s' finds both start-up symptoms" % query, ["No picture at all", "Stops before Windows starts"].filter(func(s: String) -> bool: return s in found).size(), 2)
+	db.set("_column", 0)
+	db.call("_type", "")
+	for letter: String in "computer doesn't start":
+		_letter(db, letter)
+	_press(db, KEY_ENTER)
+	check("Hat Guy's mixed-up parts are a cause of a computer that doesn't start", "Parts in the wrong places" in _texts(db, CAUSES), true)
+
 	db.set("_column", 0)
 	db.call("_type", "")
 	_click(db, Vector2i(10, 20))  # below the list
