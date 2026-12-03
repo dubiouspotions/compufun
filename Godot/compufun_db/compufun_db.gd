@@ -15,6 +15,9 @@ extends Control
 ## The first time the player opens it on a day, the work computer boots, the character starts the
 ## program at the DOS prompt and the modem dials up; until then the computer is off. Nothing skips
 ## the start-up; the player can leave meanwhile, and it goes on.
+## Ctrl+C drops to the DOS prompt (DosScreen) on the work computer's [member drive]; CFDB there
+## brings the database back as it was, and a program file whose [code]program[/code] is CompuTrack's
+## scene runs it on this screen. A new day starts in the database again.
 ## Keys: while SEARCH's field is active, letters type, Backspace erases, and Enter searches, or picks a
 ## symptom found for the words as typed; arrows and Tab move; Enter and Space tick a check or open the
 ## cause under the cursor; elsewhere, P and F print, and the go_back keys but Down leave the view, as
@@ -93,6 +96,9 @@ const GROUP: StringName = &"compufun_db"
 @export_multiline var banner_lines: PackedStringArray = [
 	"CompuFunDB 1.0   Copyright (C) 1988 CompuFun Inc.", "", "Initializing modem...", "ATZ", "OK", "ATDT 555-0196"]
 @export_multiline var connect_lines: PackedStringArray = ["CONNECT 14400", "Logging in to CompuFun HQ... OK"]
+## The work computer's drive C: a folder whose children are the files at C:\. A program file whose
+## scene has a songs_dir (CompuTrack) lists those songs beside it.
+@export var drive: Win95File = preload("res://compufun_db/work_drive.tres")
 ## The seconds after each start-up line.
 @export var start_line_seconds: float = 0.2
 ## The modem dialling CompuFun HQ, from the dial tone until it connects.
@@ -106,6 +112,9 @@ const MODEM_SPEAKER: StringName = &"modem_speaker"
 
 ## The picture changed: the computer started, or a new day turned it off.
 signal picture_changed
+
+## What the screen shows: the database, the DOS prompt after Ctrl+C, or a program that DOS runs.
+enum Mode { DATABASE, DOS, PROGRAM }
 
 ## The first and last x of each column's text, inside the frame.
 var _spans: Array[Vector2i] = [Vector2i(1, 24), Vector2i(26, 51), Vector2i(53, 78)]
@@ -152,10 +161,12 @@ var _nudge_off: DbSearch
 var _cursor_on: bool = true
 ## The frame of the spinner in the header of a column that the computer is reading in.
 var _spin: int = 0
-# The grid that _draw paints: one character, foreground and background per cell.
-var _chars: PackedStringArray = []
-var _fg: PackedColorArray = []
-var _bg: PackedColorArray = []
+var _grid := TextGrid.new(COLUMNS, ROWS)
+var _mode: Mode = Mode.DATABASE
+## The DOS prompt since the first Ctrl+C of the day, with its folder and lines; null before.
+var _dos_screen: DosScreen
+## The program that DOS runs while [member _mode] is PROGRAM; null otherwise.
+var _program: CompuTrack
 
 
 func _ready() -> void:
@@ -176,7 +187,7 @@ func _ready() -> void:
 	blink.wait_time = cursor_blink_seconds
 	blink.timeout.connect(func() -> void:
 		_cursor_on = not _cursor_on
-		if _typing() or _nudging():
+		if _typing() or _nudging() or _mode == Mode.DOS:
 			queue_redraw())
 	add_child(blink)
 	blink.start()
@@ -395,6 +406,7 @@ func has_picture() -> bool:
 func _check_day() -> void:
 	if Game.day_number != _shown_day:
 		_shown_day = Game.day_number
+		_leave_dos()
 		picture_changed.emit()
 
 
@@ -478,7 +490,7 @@ func _pause(seconds: float) -> void:
 
 func _on_click(button: InputEventMouseButton) -> void:
 	var cell := Vector2i((button.position / CELL).floor())
-	if _starting or _offline():
+	if _starting or _mode != Mode.DATABASE or _offline():
 		return
 	if _fix_box != null:  # the box is modal: only its buttons do anything
 		var cells := _box_button_cells()
@@ -534,7 +546,18 @@ func _on_click(button: InputEventMouseButton) -> void:
 
 
 func _on_key(key: InputEventKey) -> bool:
-	if _starting or _offline():
+	if _starting:
+		return false
+	match _mode:
+		Mode.PROGRAM:
+			return _program.key(key)
+		Mode.DOS:
+			queue_redraw()
+			return _dos_screen.key(key)
+	if key.keycode == KEY_C and key.ctrl_pressed:
+		_break_to_dos()
+		return true
+	if _offline():
 		return false
 	if _fix_box != null:  # the box is modal: other keys do nothing
 		match key.keycode:
@@ -955,20 +978,20 @@ func _offline() -> bool:
 
 
 func _draw() -> void:
-	_chars.resize(COLUMNS * ROWS)
-	_chars.fill(" ")
-	_fg.resize(COLUMNS * ROWS)
-	_fg.fill(text_color)
-	_bg.resize(COLUMNS * ROWS)
-	_bg.fill(background)
+	_grid.background = background
+	_grid.text_color = text_color
+	_grid.bright_color = bright_color
+	_grid.dim_color = dim_color
+	_grid.bar_color = bar_color
+	_grid.clear()
 	_paint()
 	draw_rect(Rect2(Vector2.ZERO, size), background)
 	var ascent := font.get_ascent(int(CELL.y)) if font != null else 0.0
 	for y: int in ROWS:
 		for x: int in COLUMNS:
 			var i := y * COLUMNS + x
-			var fg := _fg[i]
-			var bg := _bg[i]
+			var fg := _grid.fg[i]
+			var bg := _grid.bg[i]
 			if Vector2i(x, y) == _mouse_cell:  # the text-mode mouse: the cell in reverse
 				var swap := fg
 				fg = bg
@@ -976,8 +999,8 @@ func _draw() -> void:
 			var at := Vector2(x, y) * CELL
 			if bg != background:
 				draw_rect(Rect2(at, CELL), bg)
-			if _chars[i] != " " and font != null:
-				draw_char(font, at + Vector2(0, ascent), _chars[i], int(CELL.y), fg)
+			if _grid.chars[i] != " " and font != null:
+				draw_char(font, at + Vector2(0, ascent), _grid.chars[i], int(CELL.y), fg)
 
 
 func _paint() -> void:
@@ -988,6 +1011,13 @@ func _paint() -> void:
 		return
 	if not has_picture():
 		return
+	match _mode:
+		Mode.DOS:
+			_dos_screen.paint(_grid, _cursor_on)
+			return
+		Mode.PROGRAM:
+			_program.paint(_grid)
+			return
 	_reconcile()
 	_bar(0, " CompuFunDB 1.0", _date_text() + " ", bar_color)
 	_frame()
@@ -1081,14 +1111,87 @@ func _frame() -> void:
 
 
 func _bar(y: int, left: String, right: String, color: Color) -> void:
-	_put(0, y, left.rpad(COLUMNS - right.length()) + right, bright_color, color)
+	_grid.bar(y, left, right, color)
 
 
 func _put(x: int, y: int, text: String, fg: Color, bg: Color = background) -> void:
-	for i: int in text.length():
-		if x + i >= COLUMNS:
-			return
-		var cell := y * COLUMNS + x + i
-		_chars[cell] = text[i]
-		_fg[cell] = fg
-		_bg[cell] = bg
+	_grid.put(x, y, text, fg, bg)
+
+
+# Ctrl+C: the database stops with ^C at the DOS prompt, in the folder that DOS was last in.
+func _break_to_dos() -> void:
+	if _dos_screen == null:
+		_dos_screen = DosScreen.new(_work_drive())
+		_dos_screen.shell.launch = _launch
+	_dos_screen.print_text("^C\n")
+	_mode = Mode.DOS
+	queue_redraw()
+
+
+# Runs [param file], which the DOS prompt found for a command: CFDB brings the database back, a
+# program scene runs on this screen; the rest are too big for the 386.
+func _launch(file: Win95File, argument: String) -> String:
+	if file.program == null:
+		if file.name.get_basename().to_upper() == command.to_upper():
+			_mode = Mode.DATABASE
+			return ""
+		return "" if file.name.to_upper().ends_with(".BAT") else "Program too big to fit in memory"
+	var node := file.program.instantiate()
+	_program = node as CompuTrack
+	if _program == null:
+		push_error("CompuFunDB: %s runs %s, whose root is not a CompuTrack" % [file.name, file.program.resource_path])
+		node.free()
+		return DosShell.BAD_COMMAND
+	_program.speaker = _speaker(MODEM_SPEAKER)
+	_program.exited.connect(_on_program_exited)
+	_program.changed.connect(queue_redraw)
+	add_child(_program)
+	_program.start(argument)
+	_mode = Mode.PROGRAM
+	return ""
+
+
+func _on_program_exited() -> void:
+	_program.queue_free()
+	_program = null
+	_mode = Mode.DOS
+	queue_redraw()
+
+
+# Back to the database, with a fresh DOS for the next Ctrl+C; a program that runs ends.
+func _leave_dos() -> void:
+	if _program != null:
+		_program.queue_free()
+		_program = null
+	_dos_screen = null
+	_mode = Mode.DATABASE
+
+
+# A copy of [member drive]'s files, with the songs of each program that has them beside its file.
+func _work_drive() -> Array:
+	if drive == null:
+		push_error("CompuFunDB: drive is empty")
+		return []
+	var copy := drive.duplicate_deep() as Win95File
+	_add_songs(copy)
+	return copy.children
+
+
+func _add_songs(folder: Win95File) -> void:
+	for file: Win95File in folder.children.duplicate():
+		if file.is_folder:
+			_add_songs(file)
+			continue
+		var songs_dir: Variant = Win95File.root_property(file.program, &"songs_dir") if file.program != null else null
+		if not songs_dir is String:
+			continue
+		for path: String in CompuTrack.songs_in(songs_dir):
+			var song := Win95File.new()
+			song.name = path.get_file()
+			song.modified = file.modified
+			var handle := FileAccess.open(path, FileAccess.READ)
+			if handle == null:
+				push_error("CompuFunDB: can't open %s: %s" % [path, error_string(FileAccess.get_open_error())])
+				continue
+			song.bytes = handle.get_length()
+			folder.children.append(song)

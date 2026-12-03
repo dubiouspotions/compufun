@@ -1,0 +1,124 @@
+[gd_resource type="Resource" script_class="Win95File" format=3]
+
+[ext_resource type="Script" path="res://win95/win95_file.gd" id="file"]
+[ext_resource type="PackedScene" path="res://compufun_db/tracker/compu_track.tscn" id="ct"]
+
+[sub_resource type="Resource" id="edit"]
+script = ExtResource("file")
+name = "EDIT.COM"
+bytes = 413
+modified = "Tuesday, May 31, 1994 6:22:00 AM"
+
+[sub_resource type="Resource" id="himem"]
+script = ExtResource("file")
+name = "HIMEM.SYS"
+bytes = 29136
+modified = "Tuesday, May 31, 1994 6:22:00 AM"
+
+[sub_resource type="Resource" id="mouse"]
+script = ExtResource("file")
+name = "MOUSE.COM"
+bytes = 56408
+modified = "Tuesday, May 31, 1994 6:22:00 AM"
+
+[sub_resource type="Resource" id="smartdrv"]
+script = ExtResource("file")
+name = "SMARTDRV.EXE"
+bytes = 45145
+modified = "Tuesday, May 31, 1994 6:22:00 AM"
+
+[sub_resource type="Resource" id="dos"]
+script = ExtResource("file")
+name = "DOS"
+is_folder = true
+modified = "Tuesday, May 31, 1994 6:22:00 AM"
+children = Array[Resource]([SubResource("edit"), SubResource("himem"), SubResource("mouse"), SubResource("smartdrv")])
+
+[sub_resource type="Resource" id="cfdb_exe"]
+script = ExtResource("file")
+name = "CFDB.EXE"
+bytes = 187392
+modified = "Tuesday, March 14, 1995 9:12:00 AM"
+
+[sub_resource type="Resource" id="causes"]
+script = ExtResource("file")
+name = "CAUSES.DBF"
+bytes = 48128
+modified = "Tuesday, March 14, 1995 9:12:00 AM"
+
+[sub_resource type="Resource" id="symptoms"]
+script = ExtResource("file")
+name = "SYMPTOMS.DBF"
+bytes = 21504
+modified = "Tuesday, March 14, 1995 9:12:00 AM"
+
+[sub_resource type="Resource" id="cfdb"]
+script = ExtResource("file")
+name = "CFDB"
+is_folder = true
+modified = "Tuesday, March 14, 1995 9:12:00 AM"
+children = Array[Resource]([SubResource("cfdb_exe"), SubResource("causes"), SubResource("symptoms")])
+
+[sub_resource type="Resource" id="ct_exe"]
+script = ExtResource("file")
+name = "CT.EXE"
+program = ExtResource("ct")
+bytes = 98304
+modified = "Friday, July 21, 1995 11:47:00 PM"
+
+[sub_resource type="Resource" id="ct_doc"]
+script = ExtResource("file")
+name = "CT.DOC"
+contents = "CompuTrack 1.0  (C) 1995 CompuFun Inc.
+
+Put your songs (MOD, XM) in C:\\TRACKER and run CT.
+
+  Up/Down      pick a song
+  Enter, F5    play it
+  Space, F8    stop
+  Left/Right   scroll the channels
+  PgUp/PgDn    scroll the samples
+  Esc          back to DOS
+"
+modified = "Friday, July 21, 1995 11:47:00 PM"
+
+[sub_resource type="Resource" id="tracker"]
+script = ExtResource("file")
+name = "TRACKER"
+is_folder = true
+modified = "Friday, July 21, 1995 11:47:00 PM"
+children = Array[Resource]([SubResource("ct_exe"), SubResource("ct_doc")])
+
+[sub_resource type="Resource" id="command"]
+script = ExtResource("file")
+name = "COMMAND.COM"
+bytes = 54645
+modified = "Tuesday, May 31, 1994 6:22:00 AM"
+
+[sub_resource type="Resource" id="autoexec"]
+script = ExtResource("file")
+name = "AUTOEXEC.BAT"
+contents = "@ECHO OFF
+PROMPT $P$G
+PATH C:\\DOS;C:\\CFDB
+SET TEMP=C:\\DOS
+LH C:\\DOS\\MOUSE.COM
+C:\\DOS\\SMARTDRV.EXE
+"
+modified = "Monday, September 4, 1995 3:30:00 PM"
+
+[sub_resource type="Resource" id="config"]
+script = ExtResource("file")
+name = "CONFIG.SYS"
+contents = "DEVICE=C:\\DOS\\HIMEM.SYS
+DOS=HIGH
+FILES=30
+BUFFERS=20
+"
+modified = "Monday, September 4, 1995 3:30:00 PM"
+
+[resource]
+script = ExtResource("file")
+name = "C:"
+is_folder = true
+children = Array[Resource]([SubResource("dos"), SubResource("cfdb"), SubResource("tracker"), SubResource("command"), SubResource("autoexec"), SubResource("config")])
