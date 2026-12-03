@@ -182,6 +182,8 @@ static func write_errand(errand: Errand) -> String:
 			head += " [leave %s]" % c.leave_text
 		if c.back_text != Conversation.new().back_text:
 			head += " [back %s]" % c.back_text
+		if c.works_on != null:
+			head += " [on %s]" % _stem(c.works_on)
 		if c.pop_up != null:
 			head += " [pop-up %s%s]" % ["" if c.pop_up.mood == &"neutral" else "(%s) " % c.pop_up.mood, said_text(c.pop_up)]
 		out.append(head)
@@ -701,8 +703,12 @@ class _Reader:
 				c.pop_up = _said({text = tag.substr(7).strip_edges(), line = from})
 			elif tag.begins_with("pop-up "):
 				_error(from, "[%s]: only an event pops up" % tag)
+			elif tag.begins_with("on ") and c.trigger == Conversation.Trigger.EVENT:
+				c.works_on = _load(CUSTOMERS_DIR, tag.substr(3).strip_edges(), from, "customer") as Customer
+			elif tag.begins_with("on "):
+				_error(from, "[%s]: only an event waits for a computer" % tag)
 			else:
-				_error(from, "[%s] is not a tag of a conversation: if, once, daypart, effect, leave, back or pop-up" % tag)
+				_error(from, "[%s] is not a tag of a conversation: if, once, daypart, effect, leave, back, on or pop-up" % tag)
 		var body := from + 1
 		while body < to and _lines[body].strip_edges() == "":
 			body += 1

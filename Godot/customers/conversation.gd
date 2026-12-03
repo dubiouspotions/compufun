@@ -32,6 +32,10 @@ enum Trigger {
 ## An EVENT's line that the customer calls out as they pop up, before the dialogue box opens; null
 ## for none.
 @export var pop_up: DialogueLine
+## An EVENT pops up only while the player works on this customer's computer in the Workview: while
+## it is on the counter and not done, or this customer still comes in today. Otherwise, and when
+## null, it pops up on any computer.
+@export var works_on: Customer
 
 
 ## Every line, [member pop_up] first.

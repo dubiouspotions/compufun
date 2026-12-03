@@ -103,7 +103,7 @@ brief:
 ### Events: `== event`
 
 ```
-== event [if day 5] [daypart midday] [pop-up (happy) Hey!]
+== event [if day 5] [daypart morning] [on hat_guy] [pop-up (happy) Hey!]
 (happy) Yo! Is my computer done yet?
 - Not yet. I'll call you when it's ready.
 	(neutral) Aw, man. Okay, okay.
@@ -121,7 +121,9 @@ the usual one once they stand at the counter.
   tested), on that day or a later one: while that computer is on the counter and not done, nobody
   is in the shop and the phone is on the hook. `[if ...]` and `[daypart ...]` narrow it to a day and
   a daypart.
-- It comes only while the player is zoomed in on a computer in the Workview.
+- It comes only while the player is zoomed in on a computer in the Workview. `[on hat_guy]` makes it
+  wait for Hat Guy's computer: while his computer is on the counter and not done, or he still comes
+  in today to leave one, it comes only on his; otherwise on any computer.
 - `[daypart ...]` holds that daypart open: until the event has played, no customer of a later
   daypart comes in, so the day goes on once the player has zoomed in. Customers of the same daypart
   still come. Without `[daypart ...]` the next customer doesn't wait for it, and when its day
@@ -379,7 +381,7 @@ brief: He arrives cheerful; the problem comes out only when asked.
 **Tags** in `[...]` after a conversation's `==` line: `[if ...]`, `[once]` (plays only the first
 time it matches), `[daypart morning]`, `midday` or `afternoon` (plays only in that daypart),
 `[effect name]` (for all its lines), `[leave Text]` and `[back Text]` (the
-leave buttons), and for an event `[pop-up Text]`. After a choice: `[if ...]` and `[end]`.
+leave buttons), and for an event `[on customer]` and `[pop-up Text]`. After a choice: `[if ...]` and `[end]`.
 
 ## Flags and signs
 

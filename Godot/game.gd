@@ -1850,7 +1850,7 @@ func _has_room() -> bool:
 ## the hook, an errand whose computer is on the counter and not yet done (fixed and tested), whose
 ## customer is not gone for good, and that has an EVENT conversation that matches now (its
 ## condition and daypart) and hasn't played. It comes only while the player is zoomed in on a
-## computer in the Workview. An event with a daypart holds it open: until it has played, no customer
+## computer in the Workview that it pops up on (_pops_up_on). An event with a daypart holds it open: until it has played, no customer
 ## of a later daypart comes in. Without one it doesn't hold back the next customer, and when its day
 ## passes first, it doesn't come.
 func waiting_event() -> Errand:
@@ -1866,18 +1866,38 @@ func waiting_event() -> Errand:
 	return null
 
 
-# Lets the waiting event in: its customer pops up (POPPING_UP) and calls out its pop-up line, and
-# the event counts as played from then on. True when one came.
+# Lets the waiting event in, while the player works on a computer that it pops up on
+# (_pops_up_on): its customer pops up (POPPING_UP) and calls out its pop-up line, and the
+# event counts as played from then on. True when one came.
 func _try_event() -> bool:
 	var e := waiting_event()
 	if e == null:
 		return false
+	var event := matching_conversation(e, Conversation.Trigger.EVENT)
+	if not _pops_up_on(event, focus):
+		return false
 	_set_visitor(e, Visit.EVENT)
 	visitor_state = VisitorState.POPPING_UP
-	var event := matching_conversation(e, Conversation.Trigger.EVENT)
 	seen[String(event.id)] = true
 	if event.pop_up != null:
 		leaving_lines = [event.pop_up]
+	return true
+
+
+## True when [param event] may pop up while the player works on [param job]: any computer, unless
+## its [member Conversation.works_on] customer has a computer on the counter that is not done, or
+## comes in today to leave one. Then only on that customer's computer.
+func _pops_up_on(event: Conversation, job: Job) -> bool:
+	var owner := event.works_on
+	if owner == null:
+		return true
+	if jobs.any(func(j: Job) -> bool: return j.customer == owner and not j.done):
+		return job.customer == owner
+	var codes := day.codes() if day != null else PackedStringArray()
+	for index: int in range(arrivals, codes.size()):
+		var next := coming(index)
+		if next != null and next.customer == owner and next.brings == Errand.Brings.LEAVES:
+			return false
 	return true
 
 
