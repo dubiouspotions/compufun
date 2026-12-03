@@ -133,7 +133,8 @@ func _fit_world() -> void:
 
 
 func _follow_camera() -> void:
-	_dialogue.position.x = _shop.turn_from_main() * _dialogue.size.x
+	# A visitor who follows the player stands in each view beside the counter, so their box stays put.
+	_dialogue.position.x = 0.0 if not _shop.followers().is_empty() else _shop.turn_from_main() * _dialogue.size.x
 	var marker := _shop.view_marker(Game.view)
 	if marker != null and marker.screen != ViewMarker.Screen.NONE:
 		_calling.dock_bottom(_nav.button_rects())
@@ -284,10 +285,9 @@ func _sync() -> void:
 # Shows the visitor's conversation in the box while the player faces them, in the call-out box while
 # a look of its own turned the player away; otherwise the visitor calls out that they wait.
 func _sync_talk() -> void:
-	var marker := _shop.view_marker(Game.view)
 	var talking := Game.visitor_state == Game.VisitorState.TALKING and not talk_held
 	_skip_tutorial.visible = Game.can_skip_before_opening() and not talk_held
-	var facing := talking and marker != null and marker.faces_customer
+	var facing := talking and _faces_visitor(Game.view)
 	if facing or not talking or _dialogue_for != Game.arrival:
 		_led_away = false
 	var was_shown := _dialogue.visible
@@ -312,6 +312,16 @@ func _sync_talk() -> void:
 		_dialogue.replay()
 
 
+# True when the visitor stands in front of the player in [param view]: at the counter, or as a copy
+# in a view beside it while their conversation follows the player.
+func _faces_visitor(view: StringName) -> bool:
+	var marker := _shop.view_marker(view)
+	if marker == null:
+		return false
+	var follows := Game.conversation != null and Game.conversation.follow
+	return marker.faces_customer or (follows and view in _shop.follow_views())
+
+
 # A look of the conversation turns the player's view; turned away, its lines go on in the call-out box.
 func _look(look: StringName) -> void:
 	var view: StringName = DialogueLine.LOOKS.get(look, &"")
@@ -319,7 +329,7 @@ func _look(look: StringName) -> void:
 	if marker == null:
 		push_error("Main: the look '%s' of a line in %s names no view of the shop (%s); the view stays" % [look, String(Game.conversation.id) if Game.conversation != null else "no conversation", view])
 		return
-	_led_away = not marker.faces_customer
+	_led_away = not _faces_visitor(view)
 	Game.go_to_view(view)
 	_sync_talk()  # also when the view was there already
 

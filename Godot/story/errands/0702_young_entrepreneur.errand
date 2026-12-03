@@ -5,7 +5,7 @@ when: not gone_young_entrepreneur
 brief:
 	The Young entrepreneur was not deleted: he comes in the Office girl's place, without a computer, as a special dialogue event now with glitched voice. What happens is open. An idea, not decided: he stands in front of the player, and when they turn to fetch parts he is there too, and when they look right...
 
-== drop-off [effect cambion_glitch]
+== drop-off [effect cambion_glitch] [follow]
 brief: He should only ask if the player has upgraded their Os in scary ways.
 (neutral) YOu nEeD to uPDaTE
 - Uhm, sorry.. What?
@@ -16,5 +16,5 @@ brief: He should only ask if the player has upgraded their Os in scary ways.
 - My Os? We just run an old database here..
 	(neutral) UpDaTE yUOr oS You NeEd tO
 	- Are you ok?
-		(irritated03) uPDaTE uPdATE OoooooS UpDaaatE [look left]
+		(irritated03) uPDaTE uPdATE OoooooS UpDaaatE
 		- Are you alright? Do you need medical attention or something? [end]

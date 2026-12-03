@@ -272,6 +272,8 @@ bullets or other separators, so that tools can parse every glossary the same way
 **Look**: A turn of the player's view that a customer's line asks for before it is said: left to the Left View, right to the Right View or ahead to the Main View (`DialogueLine.look`, `[look left]` in a story file). While a look has turned the player away from the customer, the conversation's lines show in the call-out box.
 *Avoid:* force turn, turn, camera move.
 
+**Follow**: A conversation in which the customer stands in front of the player in the Left and Right View too, as a copy of their body placed as at the counter, and talks in the dialogue box there; when it ends, the view turns back to Main (`Conversation.follow`, `[follow]` in a story file, `Shop.followers`).
+
 **Name**: A person's name, for use on that person's computer (`Person.name`). Dialogue does not show it.
 *Avoid:* full name, legal name.
 

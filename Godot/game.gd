@@ -350,11 +350,14 @@ func customer_arrived() -> void:
 ## clears [member focus] and [member connected] if they pointed at it, and shifts the computers right
 ## of it left, so that the counter holds them oldest first from slot 0. Then the visitor walks out
 ## (WALKING_OUT), or, when they only show their computer, waits beside it (WAITING). The visitor
-## calls out [param leaving] after the box closes ([member leaving_lines]).
+## calls out [param leaving] after the box closes ([member leaving_lines]). After a conversation that
+## follows the player ([member Conversation.follow]), the view turns to Main, so they see the visitor go.
 func dialogue_finished(leaving: Array[DialogueLine] = []) -> void:
 	if visitor_state != VisitorState.TALKING:
 		push_error("Game.dialogue_finished: no visitor is talking (visitor state %s)" % VisitorState.find_key(visitor_state))
 		return
+	if conversation != null and conversation.follow:
+		view = &"Main"
 	conversation = null
 	leaving_lines = leaving.duplicate()
 	_leave()

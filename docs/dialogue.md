@@ -380,7 +380,9 @@ brief: He arrives cheerful; the problem comes out only when asked.
 
 **Tags** in `[...]` after a conversation's `==` line: `[if ...]`, `[once]` (plays only the first
 time it matches), `[daypart morning]`, `midday` or `afternoon` (plays only in that daypart),
-`[effect name]` (for all its lines), `[leave Text]` and `[back Text]` (the
+`[effect name]` (for all its lines), `[follow]` (while it plays, the customer stands in front of
+the player in the Left and Right View too, and talks in the dialogue box there; when it ends, the
+view turns back to Main and they leave as usual), `[leave Text]` and `[back Text]` (the
 leave buttons), and for an event `[on customer]` and `[pop-up Text]`. After a choice: `[if ...]` and `[end]`.
 
 ## Flags and signs

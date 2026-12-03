@@ -178,6 +178,8 @@ static func write_errand(errand: Errand) -> String:
 			head += " [daypart %s]" % c.daypart
 		if c.effect != null:
 			head += " [effect %s]" % _stem(c.effect)
+		if c.follow:
+			head += " [follow]"
 		if c.leave_text != Conversation.new().leave_text:
 			head += " [leave %s]" % c.leave_text
 		if c.back_text != Conversation.new().back_text:
@@ -695,6 +697,8 @@ class _Reader:
 					_error(from, "[%s]: the daypart must be %s" % [tag, ", ".join(PackedStringArray(CallOuts.DAYPARTS))])
 			elif tag.begins_with("effect "):
 				c.effect = _load(EFFECTS_DIR, tag.substr(7).strip_edges(), from, "voice effect") as VoiceEffect
+			elif tag == "follow":
+				c.follow = true
 			elif tag.begins_with("leave "):
 				c.leave_text = tag.substr(6).strip_edges()
 			elif tag.begins_with("back "):
@@ -708,7 +712,7 @@ class _Reader:
 			elif tag.begins_with("on "):
 				_error(from, "[%s]: only an event waits for a computer" % tag)
 			else:
-				_error(from, "[%s] is not a tag of a conversation: if, once, daypart, effect, leave, back, on or pop-up" % tag)
+				_error(from, "[%s] is not a tag of a conversation: if, once, daypart, effect, follow, leave, back, on or pop-up" % tag)
 		var body := from + 1
 		while body < to and _lines[body].strip_edges() == "":
 			body += 1

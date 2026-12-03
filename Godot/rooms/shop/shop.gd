@@ -26,6 +26,7 @@ signal swiped(direction: Vector2i)
 const WORKVIEW: StringName = &"Workview"
 ## The storage room, where the part boxes are.
 const STORAGE: StringName = &"Storage"
+const CUSTOMER_BODY: PackedScene = preload("res://customers/customer_body.tscn")
 
 ## The seconds that the camera takes to move to another view.
 @export var turn_seconds: float = 0.35
@@ -169,6 +170,7 @@ var _phone_hovered: bool = false
 var _phone_outline: StandardMaterial3D
 var _phone_pulse_outline: StandardMaterial3D
 var _phone_pulse: Tween
+var _followers: Dictionary[StringName, CustomerBody] = {}  # by view: the visitor again, while a conversation follows the player
 
 
 func _ready() -> void:
@@ -180,6 +182,11 @@ func _ready() -> void:
 				_view_hotspots.append(hotspot)  # a hotspot without a view, like the trash can's, enables itself
 			elif hotspot.action == Hotspot.Action.TAKE_PART:
 				_part_hotspots.append(hotspot)
+	for view: StringName in follow_views():
+		var copy := CUSTOMER_BODY.instantiate() as CustomerBody
+		copy.name = &"Follower" + view
+		add_child(copy)
+		_followers[view] = copy
 	_job_slots.job_clicked.connect(work_on)
 	_job_slots.computer_moved.connect(_on_computer_moved)
 	_job_slots.power_clicked.connect(func(job: Job) -> void: Game.set_powered(job, not job.powered))
@@ -698,6 +705,7 @@ func _sync() -> void:
 		Game.VisitorState.WALKING_OUT, Game.VisitorState.OUTSIDE:
 			if _walk_out_arrival != Game.arrival:
 				_walk_out(Game.visitor_state == Game.VisitorState.OUTSIDE)
+	_sync_followers()
 	_phone_hotspot.set_enabled(Game.can_call() or (Game.can_open() and Game.next_to_call() != null))
 	_sync_phone()
 	var calling := Game.phase == Game.Phase.CALLING
@@ -791,8 +799,52 @@ func _pop_up() -> void:
 	_walk_tween.finished.connect(Game.customer_arrived)
 
 
-# Builds the reliefs that the events of the computers on the counter show, so that a pop-up doesn't
-# stall a frame. A jump (a new day, a restore) happens behind the night or the loading screen.
+## The views beside the counter: those that the Main view turns left and right to. While the
+## visitor's conversation follows the player ([member Conversation.follow]), the visitor stands in
+## each of them too, as at the counter, and talks in the dialogue box there.
+func follow_views() -> Array[StringName]:
+	var main := view_marker(&"Main")
+	var found: Array[StringName] = []
+	for each: StringName in [main.left, main.right]:
+		if each != &"":
+			found.append(each)
+	return found
+
+
+## The copies of the visitor that stand in the [method follow_views] now, while their conversation
+## follows the player; empty otherwise.
+func followers() -> Array[CustomerBody]:
+	var shown: Array[CustomerBody] = []
+	for copy: CustomerBody in _followers.values():
+		if copy.visible:
+			shown.append(copy)
+	return shown
+
+
+# Shows a copy of the talking visitor in each follow view while their conversation follows the player.
+func _sync_followers() -> void:
+	var shown := Game.visitor_state == Game.VisitorState.TALKING and Game.conversation != null and Game.conversation.follow
+	for view: StringName in _followers:
+		var copy := _followers[view]
+		copy.visible = shown
+		copy.process_mode = Node.PROCESS_MODE_INHERIT if shown else Node.PROCESS_MODE_DISABLED
+		if shown:
+			copy.global_transform = _turned_to(view, _body.global_transform)
+			copy.show_customer(Game.visitor)
+			copy.carrying = _body.carrying
+
+
+# [param placed] at the counter, turned about the eye as the Main view turns to [param view], so that
+# it stands in front of the player there as it does at the counter.
+func _turned_to(view: StringName, placed: Transform3D) -> Transform3D:
+	var main := view_marker(&"Main")
+	var yaw := view_marker(view).global_basis.get_euler().y - main.global_basis.get_euler().y
+	return Transform3D(Basis(Vector3.UP, yaw), main.global_position) * Transform3D(Basis.IDENTITY, -main.global_position) * placed
+
+
+# Builds the reliefs that the events of the computers on the counter show, and the copies of today's
+# visitors whose conversation follows the player, so that a pop-up or a copy doesn't stall a frame.
+# A jump (a new day, a restore) happens behind the night or the loading screen.
 func _prepare_events() -> void:
 	for job: Job in Game.jobs:
 		if job.errand == null or job.done:
@@ -801,6 +853,12 @@ func _prepare_events() -> void:
 			if c != null and c.trigger == Conversation.Trigger.EVENT:
 				var poses: Array[StringName] = [&"", c.pop_up.mood if c.pop_up != null else &""]
 				_body.prepare(job.customer.person, poses)
+	if Game.day == null:
+		return
+	for errand: Errand in Game.day.errands:
+		if errand != null and errand.customer != null and errand.conversations.any(func(c: Conversation) -> bool: return c != null and c.follow):
+			for copy: CustomerBody in _followers.values():
+				copy.prepare(errand.customer.person, [&""])
 
 
 # Where the body stands for its face to show in the Workview in the gap on [param side] (-1 left, 1

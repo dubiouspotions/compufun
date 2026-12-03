@@ -21,6 +21,9 @@ enum Trigger {
 @export var once: bool = false
 ## Plays only in this daypart of the day (one of [constant CallOuts.DAYPARTS]); empty for any.
 @export var daypart: StringName = &""
+## The customer stands in front of the player in every view beside the counter too (Shop.follow_views),
+## and talks in the dialogue box there; when the conversation ends, the view turns back to Main.
+@export var follow: bool = false
 ## The voice effect of every line, the replies' included, unless the line has its own; null for none.
 @export var effect: VoiceEffect
 ## The last button of the player's first list of choices, unless a choice there ends the
