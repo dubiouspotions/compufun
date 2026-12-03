@@ -4,6 +4,7 @@ extends "res://win95/window.gd"
 enum Menu { DEAL, CLOSE }
 
 const _MESSAGE := preload("res://win95/message_box.tscn")
+const _MessageBox := preload("res://win95/message_box.gd")
 
 
 func _ready() -> void:
@@ -25,7 +26,7 @@ func _on_won() -> void:
 	if desktop == null:
 		push_error("Solitaire: not on a Win95Desktop, so it can't say the game is won")
 		return
-	var box: Node = desktop.open(_MESSAGE, false)
+	var box := desktop.open(_MESSAGE, false) as _MessageBox  # typed, so that ask() gets Array[String]
 	box.closed.connect(box.queue_free)
 	box.answered.connect(func(button: String) -> void:
 		if button == "Yes":

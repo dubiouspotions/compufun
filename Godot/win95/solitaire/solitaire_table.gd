@@ -2,7 +2,7 @@ extends Control
 ## The felt of Solitaire: draws a Klondike game and plays it with the mouse. Click the stock to
 ## draw, drag face-up cards between piles, double-click a card to send it to a foundation.
 
-## Emitted when the last card reaches a foundation.
+## Emitted when the last card reaches a foundation, once per deal.
 signal won
 
 ## The 52 faces, 13 ranks across (Ace first) and 4 suits down, in Klondike.Suit order.
@@ -26,6 +26,8 @@ var _drag_index := -1
 ## Where the dragged bottom card's corner is, in local coordinates.
 var _drag_at := Vector2.ZERO
 var _grab := Vector2.ZERO
+## True once [signal won] has fired for this deal.
+var _won := false
 
 
 func _ready() -> void:
@@ -35,6 +37,7 @@ func _ready() -> void:
 ## Shuffles and deals a new game.
 func deal() -> void:
 	_game.deal(randi())
+	_won = false
 	_drag_pile = -1
 	queue_redraw()
 
@@ -87,7 +90,8 @@ func _drop() -> void:
 
 func _after_move() -> void:
 	queue_redraw()
-	if _game.is_won():
+	if _game.is_won() and not _won:
+		_won = true
 		won.emit()
 
 
