@@ -1,0 +1,3 @@
+# Day 7: Cambion has taken over his computer.
+set wallpaper: res://customers/skater_bro/cambion_blood.png
+set desktop_color: Color(0.43137255, 0.03137255, 0.03137255, 1)
