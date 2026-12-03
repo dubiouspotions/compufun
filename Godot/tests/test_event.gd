@@ -162,8 +162,9 @@ func _restore_and_play() -> void:
 
 
 # The shop: zooming in lets him jump up only once the view has zoomed in, into a gap beside the
-# computer in focus; half a second later he stands at the counter and talks. In the Workview of every
-# counter slot, the gap on each side holds his face, halfway to the next slot.
+# computer in focus, from a relief built at the restore; half a second later he stands at the
+# counter and talks. In the Workview of every counter slot, the gap on each side holds his face,
+# halfway to the next slot.
 func _he_rises_where_the_player_looks() -> void:
 	var shop: Node = load("res://rooms/shop/shop.tscn").instantiate()
 	root.add_child(shop)
@@ -172,6 +173,9 @@ func _he_rises_where_the_player_looks() -> void:
 	var body: Node3D = shop.get_node("%CustomerBody")
 	var head_height: float = shop.get("head_height")
 	check("restore day 5 at midday", game.restore(MIDDAY), "")
+	var reliefs: Dictionary = body.get("_reliefs")
+	var built := reliefs.size()
+	check("the restore built the relief of his pop-up", reliefs.keys().any(func(key: Array) -> bool: return key[0] == (load("res://people/skater_bro/person.tres") as Person).portraits[&"irritated03"]), true)
 	await create_timer(0.5).timeout
 	game.focus_job(game.jobs[0])
 	game.go_to_view(&"Workview")
@@ -179,6 +183,7 @@ func _he_rises_where_the_player_looks() -> void:
 	await process_frame
 	await process_frame
 	check("zooming in lets him pop up", game.visitor_state, GAME.VisitorState.POPPING_UP)
+	check("and builds no relief, which would stall the frame", reliefs.size(), built)
 	var gaps: Array[Vector3] = [shop.call("_peek_spot", -1), shop.call("_peek_spot", 1)]
 	check("while the view zooms in, he stays down behind the counter", body.global_position.y < gaps[0].y - 0.5, true)
 	await create_timer(float(shop.get("turn_seconds")) + float(shop.get("pop_up_seconds")) + 0.1).timeout

@@ -556,6 +556,8 @@ func _clickable_at(at: Vector2) -> CollisionObject3D:
 func _sync() -> void:
 	var jumped := Game.jump != _heard_jump
 	_heard_jump = Game.jump
+	if jumped:
+		_prepare_events()
 	_job_slots.show_jobs(Game.jobs, jumped)
 	for hotspot: Hotspot in _view_hotspots:
 		hotspot.set_enabled(hotspot.view != Game.view)
@@ -685,6 +687,18 @@ func _pop_up() -> void:
 	_walk_tween.tween_callback(_body.set.bind(&"pose", &""))
 	_walk_tween.tween_property(_body, "position", Vector3.ZERO, 0.0 if scare else pop_up_step_seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_walk_tween.finished.connect(Game.customer_arrived)
+
+
+# Builds the reliefs that the events of the computers on the counter show, so that a pop-up doesn't
+# stall a frame. A jump (a new day, a restore) happens behind the night or the loading screen.
+func _prepare_events() -> void:
+	for job: Job in Game.jobs:
+		if job.errand == null or job.done:
+			continue
+		for c: Conversation in job.errand.conversations:
+			if c != null and c.trigger == Conversation.Trigger.EVENT:
+				var poses: Array[StringName] = [&"", c.pop_up.mood if c.pop_up != null else &""]
+				_body.prepare(job.customer.person, poses)
 
 
 # Where the body stands for its face to show in the Workview in the gap on [param side] (-1 left, 1

@@ -102,8 +102,8 @@ static func build(portrait: Image, back: Image, metres_per_pixel: float, depth: 
 					tool.set_uv(Vector2(u / w, py / h))
 					var shared := _soft_colour(soft_front, Vector2(px / w, py / h)).lerp(_soft_colour(soft_back, Vector2((2.0 * centre - px) / w, py / h)), 0.5)
 					var fade := smoothstep(0.0, 1.0, clampf(d / seam_cells, 0.0, 1.0))
-					var colour := hat if surface == Surface.HEAD_BACK and back == null else shared
-					tool.set_color(Color(colour.srgb_to_linear(), fade))
+					var plain := surface == Surface.HEAD_BACK and back == null
+					tool.set_color(Color((hat if plain else shared).srgb_to_linear(), 0.0 if plain else fade))
 					tool.add_vertex(Vector3((px - centre) * metres_per_pixel, (h - py) * metres_per_pixel, bulge * side * (1.0 if side > 0.0 else 0.8)))
 		tool.generate_normals()
 		tool.commit(mesh)

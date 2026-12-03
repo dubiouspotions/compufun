@@ -20,6 +20,13 @@ shows. Measured 2026-11-21: the first turn right 100 to 193 ms, the second 5 ms.
 shows every view for one frame behind the loading screen; with it, the first turn takes 5 ms. A new
 view, or a thing that first appears later (a ghost, an outline), can stall again: warm it up too.
 
+**A frame stalls each time a material made with `StandardMaterial3D.new()` comes on screen.** Godot
+builds a BaseMaterial3D's shader from its features and frees the shader with the last material that
+uses it, so a new material after the old one was freed compiles the shader again. Measured
+2026-12-03: the photo relief's plain back of the head (a `StandardMaterial3D` per pose change) cost 70
+to 85 ms of draw at every event pop-up. Use a ShaderMaterial of a shader that stays in use, such as
+psx_world, as `CustomerBody` now does.
+
 **The editor saves scenes and resources with data missing, or one scene's content under another
 scene's path.** We saw this after other Godot processes (headless `--import` runs and test runs)
 used the same `Godot/.godot/` caches as the open editor; its UID cache then held two UIDs for

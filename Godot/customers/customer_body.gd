@@ -79,6 +79,7 @@ var _last_position: Vector3
 var _hat: Node3D
 var _neckwear: Node3D
 var _relief: MeshInstance3D
+var _reliefs: Dictionary[Array, ArrayMesh] = {}  # [portrait, back or null] to its relief (_relief_mesh)
 var _trouser_points: PackedVector3Array
 var _trouser_normals: PackedVector3Array
 var _trouser_arrays: Array
@@ -231,30 +232,58 @@ func show_customer(customer: Customer) -> void:
 # Shows the person's photo relief in place of the modelled upper body, or the modelled body when
 # there is no relief to show.
 func _show_relief(person: Person) -> void:
-	var own_pose := pose == &"" or person == null or pose == person.relief_pose
-	if not own_pose and not person.portraits.has(pose):
-		push_error("CustomerBody: %s has no portrait for the pose %s; the relief shows its relief_pose" % [person.resource_path, pose])
-		own_pose = true
-	var portrait: Texture2D = _relief_portrait(person) if own_pose else person.portraits[pose]
-	var behind: Texture2D = person.back if own_pose and person != null else null
+	var pictures := _relief_pictures(person, pose)
+	var portrait := pictures[0]
+	var behind := pictures[1]
 	var shown := photo_relief and portrait != null
 	_relief.visible = shown
 	var torso_too := true
 	if shown:
 		var image := portrait.get_image()
-		var relief_scale := relief_head_width / PhotoRelief.head_width(image)
-		var bottom := relief_top - image.get_height() * relief_scale
-		_relief.mesh = PhotoRelief.build(image, behind.get_image() if behind != null else null, relief_scale, relief_depth)
+		var bottom := relief_top - image.get_height() * relief_head_width / PhotoRelief.head_width(image)
+		_relief.mesh = _relief_mesh(portrait, behind)
 		_relief.position = Vector3(0.0, bottom, 0.0)
 		_relief.set_surface_override_material(PhotoRelief.Surface.FRONT, _relief_material(portrait, Color.WHITE))
 		var back := _relief_material(behind, Color.WHITE) if behind != null else _relief_material(portrait, Color(0.78, 0.78, 0.78))
 		_relief.set_surface_override_material(PhotoRelief.Surface.BACK, back)
-		@warning_ignore("incompatible_ternary")
-		_relief.set_surface_override_material(PhotoRelief.Surface.HEAD_BACK, back if behind != null else _plain_head_back())
+		_relief.set_surface_override_material(PhotoRelief.Surface.HEAD_BACK, back)
 		# A portrait cut at the chest leaves the modelled torso to fill the gap down to the trousers.
 		torso_too = bottom >= waist_height - 0.02
 	for part: StringName in MODELLED_UPPER_BODY:
 		(get_node(NodePath(part)) as Node3D).visible = not shown or (part == &"Torso" and torso_too)
+
+
+## Builds now the photo reliefs that [param person] shows in each of [param poses] (as [member pose]:
+## empty is the relief_pose), so that showing them later doesn't stall a frame: one build takes
+## about 25 ms on a desktop. The body keeps every relief that it built for as long as it lives.
+func prepare(person: Person, poses: Array[StringName]) -> void:
+	if person == null:
+		return
+	for each: StringName in poses:
+		var pictures := _relief_pictures(person, each)
+		if pictures[0] != null:
+			_relief_mesh(pictures[0], pictures[1])
+
+
+# The portrait and the back picture (null for none) of [param person]'s relief in [param shown_pose].
+func _relief_pictures(person: Person, shown_pose: StringName) -> Array[Texture2D]:
+	var own_pose := shown_pose == &"" or person == null or shown_pose == person.relief_pose
+	if not own_pose and not person.portraits.has(shown_pose):
+		push_error("CustomerBody: %s has no portrait for the pose %s; the relief shows its relief_pose" % [person.resource_path, shown_pose])
+		own_pose = true
+	var portrait: Texture2D = _relief_portrait(person) if own_pose else person.portraits[shown_pose]
+	var behind: Texture2D = person.back if own_pose and person != null else null
+	return [portrait, behind]
+
+
+# The relief of [param portrait] with [param behind], built on first use.
+func _relief_mesh(portrait: Texture2D, behind: Texture2D) -> ArrayMesh:
+	var key := [portrait, behind]
+	if not _reliefs.has(key):
+		var image := portrait.get_image()
+		_reliefs[key] = PhotoRelief.build(image, behind.get_image() if behind != null else null,
+				relief_head_width / PhotoRelief.head_width(image), relief_depth)
+	return _reliefs[key]
 
 
 # The portrait of the person's relief_pose; the neutral one, with an error, when that pose has none.
@@ -279,13 +308,6 @@ func _relief_material(texture: Texture2D, tint: Color) -> ShaderMaterial:
 	material.set_shader_parameter(&"albedo_texture", texture)
 	material.set_shader_parameter(&"albedo_color", tint)
 	material.set_shader_parameter(&"vertex_color_fade", true)
-	return material
-
-
-# Without a back picture, the back of the head takes the hat or hair colour from the vertex colours.
-func _plain_head_back() -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
 	return material
 
 
