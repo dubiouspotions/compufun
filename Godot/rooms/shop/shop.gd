@@ -89,6 +89,7 @@ const STORAGE: StringName = &"Storage"
 @onready var _phone_body: MeshInstance3D = $Room/PhoneProp/Body
 @onready var _the_end: TheEnd = %TheEnd
 @onready var _hand: Hand = %Hand
+@onready var _outside: Outside = $Outside
 
 ## Plays when a part comes into the player's hand, and when it leaves it (put in, on the mat, away).
 @export var part_take_sound: SoundSet = preload("res://sounds/part_take.tres")
@@ -212,11 +213,12 @@ func _ready() -> void:
 ## the counter, each corruption sign's [method CorruptionSign.warm_up_nodes] and, in the Workview, each
 ## of warm_up_scenes beside it, so that the renderer compiles each shader now and not on the player's
 ## first turn, take, drop-off or zoom (a first turn stalled for 100 to 200 ms, a first take for 90 ms,
-## a first zoom in the web build for 400 ms). It shows the views three times: as lit now; with every
-## monitor shining as with a picture, as when a computer starts; then also with every light and lamp
-## glow in the shop on, as later dayparts light them (the lamps that came on in the first afternoon
-## stalled for 40 to 70 ms each). The camera and the lights end as they began. The loading screen
-## awaits it while it still covers the game.
+## a first zoom in the web build for 400 ms). It shows the views in the open morning's daylight and
+## as lit now (the closed morning, before dawn, at boot), each with the monitors as they are and with
+## every monitor shining as with a picture, as when a computer starts; then with every light and lamp
+## glow in the shop on too, as later dayparts light them (the lamps that came on in the first
+## afternoon stalled for 40 to 70 ms each). The camera, the hour outside and the lights end as they
+## began. The loading screen awaits it while it still covers the game.
 func warm_up() -> void:
 	var home := _camera.global_transform
 	var home_fov := _camera.view_fov
@@ -228,12 +230,18 @@ func warm_up() -> void:
 	for node: Node in get_tree().get_nodes_in_group(CorruptionSign.GROUP):
 		sign_nodes.append_array((node as CorruptionSign).warm_up_nodes())
 	var monitors: Array[Node] = find_children("*", "CrtMonitor", true, false)
-	for state: int in 3:  # as lit now; with every monitor shining; with every light on too
+	var hour_now := _outside.hour
+	var states: Array[Array] = [  # [hour outside, monitors shining, every light on]
+		[_outside.morning_hour, false, false], [_outside.morning_hour, true, false],
+		[hour_now, false, false], [hour_now, true, false], [hour_now, true, true],
+	]
+	for state: Array in states:
+		_outside.hour = state[0]
 		var lights_on: Dictionary[Node3D, float] = {}
-		if state == 2:
+		if state[2]:
 			lights_on = _light_everything()
 		for monitor: CrtMonitor in monitors:
-			monitor.shine_for_warm_up = state > 0
+			monitor.shine_for_warm_up = state[1]
 		for node: Node in _views.get_children():
 			var marker := node as ViewMarker
 			if marker == null:
@@ -250,6 +258,7 @@ func warm_up() -> void:
 			each.visible = false
 			if each is Light3D:
 				(each as Light3D).light_energy = lights_on[each]
+	_outside.hour = hour_now
 	for monitor: CrtMonitor in monitors:
 		monitor.shine_for_warm_up = false
 	for each: Node3D in sign_nodes:

@@ -1,10 +1,11 @@
 class_name Outside
 extends Node3D
 ## The world outside the shop windows: the back alley, the sky, the sun (moonlight at night), the
-## lamps, the fog and the rain. It shows the time of day of Game.daypart, and the weather. The colour
-## gradients go over one day: the left end is midnight, the middle is noon. While it rains, two loops
-## of the same rain play: RainShut on the Shop bus, muffled and faint, as heard through the shut door
-## and windows, and RainOpen on the Street bus, which the door opens up as it swings (ShopDoor).
+## lamps, the fog and the rain. It shows the time of day of Game.daypart (before dawn while the shop
+## is CLOSED in the morning), and the weather. The colour gradients go over one day: the left end is
+## midnight, the middle is noon. While it rains, two loops of the same rain play: RainShut on the Shop
+## bus, muffled and faint, as heard through the shut door and windows, and RainOpen on the Street bus,
+## which the door opens up as it swings (ShopDoor).
 
 ## The time of day in hours, 0 to 24. Setting it stops a running ease to the next daypart.
 @export_range(0.0, 24.0, 0.01) var hour: float = 13.0:
@@ -19,6 +20,8 @@ extends Node3D
 @export_range(0.0, 120.0, 0.5) var day_minutes: float = 0.0
 ## The [member hour] that each Game.Daypart shows. Before the first day, [member hour] stays.
 @export_range(0.0, 24.0, 0.01) var morning_hour: float = 9.0
+## The [member hour] of the morning while the shop is still CLOSED: before dawn, so the shop looks shut.
+@export_range(0.0, 24.0, 0.01) var closed_hour: float = 5.5
 @export_range(0.0, 24.0, 0.01) var midday_hour: float = 13.0
 @export_range(0.0, 24.0, 0.01) var afternoon_hour: float = 19.0
 @export_range(0.0, 24.0, 0.01) var evening_hour: float = 20.0
@@ -27,6 +30,9 @@ extends Node3D
 ## hour within a day, easing in and out. A new day, or a jump of the game state (Game.jump), shows
 ## its hour at once, and so does 0.
 @export_range(0.0, 30.0, 0.5) var daypart_seconds: float = 6.0
+## The real seconds that the sky, the light and the lamps take to run from [member closed_hour] to
+## [member morning_hour] as the player opens the shop. 0 jumps.
+@export_range(0.0, 10.0, 0.1) var opening_seconds: float = 1.5
 ## Whether it rains now. Day.rain sets it whenever the day or the daypart changes; the debug menu can
 ## change it in between.
 @export var raining: bool = false:
@@ -58,9 +64,11 @@ var _lamps: Array[Light3D] = []
 var _lamp_energy: Array[float] = []
 var _glows: Array[Node3D] = []
 var _shown_daypart: int = -1
+var _shown_closed: bool = false
 var _shown_day: Day
 var _shown_jump: int = -1
 var _easing: Tween
+var _easing_seconds: float = 0.0
 var _easing_step: bool = false
 
 @onready var _sun: DirectionalLight3D = %Sun
@@ -88,11 +96,12 @@ func _ready() -> void:
 	_follow_game()
 
 
-## The hour that [param daypart] (a Game.Daypart) shows, or [member hour] for NONE.
-func hour_of(daypart: int) -> float:
+## The hour that [param daypart] (a Game.Daypart) shows, or [member hour] for NONE. With
+## [param closed], the morning shows [member closed_hour].
+func hour_of(daypart: int, closed: bool = false) -> float:
 	match daypart:
 		Game.Daypart.MORNING:
-			return morning_hour
+			return closed_hour if closed else morning_hour
 		Game.Daypart.MIDDAY:
 			return midday_hour
 		Game.Daypart.AFTERNOON:
@@ -105,18 +114,22 @@ func hour_of(daypart: int) -> float:
 			return hour
 
 
-# Only on a change of day or daypart, so the debug menu can set another hour or weather until the next one.
+# Only on a change of day, daypart or opening, so the debug menu can set another hour or weather until the next one.
 func _follow_game() -> void:
-	if Game.daypart == _shown_daypart and Game.day == _shown_day and Game.jump == _shown_jump:
+	var closed := Game.phase == Game.Phase.CLOSED
+	if Game.daypart == _shown_daypart and closed == _shown_closed and Game.day == _shown_day and Game.jump == _shown_jump:
 		return
 	var stepped := _shown_day != null and Game.day == _shown_day and Game.jump == _shown_jump
+	var opened := stepped and _shown_closed and not closed
 	_shown_daypart = Game.daypart
+	_shown_closed = closed
 	_shown_day = Game.day
 	_shown_jump = Game.jump
-	var target := hour_of(Game.daypart)
+	var target := hour_of(Game.daypart, closed)
 	var ahead := fposmod(target - hour, 24.0)
-	if stepped and daypart_seconds > 0.0 and ahead > 0.0 and ahead <= 12.0:
-		_ease_hour(hour + ahead)
+	var seconds := opening_seconds if opened else daypart_seconds
+	if stepped and seconds > 0.0 and ahead > 0.0 and ahead <= 12.0:
+		_ease_hour(hour + ahead, seconds)
 	else:
 		hour = target
 	if Game.day != null:
@@ -126,14 +139,15 @@ func _follow_game() -> void:
 ## The real seconds until [member hour] reaches the daypart's hour, while it runs forward to it; 0
 ## when it shows it.
 func seconds_to_daypart() -> float:
-	return maxf(daypart_seconds - _easing.get_total_elapsed_time(), 0.0) if _easing != null else 0.0
+	return maxf(_easing_seconds - _easing.get_total_elapsed_time(), 0.0) if _easing != null else 0.0
 
 
-func _ease_hour(to: float) -> void:
+func _ease_hour(to: float, seconds: float) -> void:
 	if _easing != null:
 		_easing.kill()
+	_easing_seconds = seconds
 	_easing = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_easing.tween_method(_ease_step, hour, to, daypart_seconds)
+	_easing.tween_method(_ease_step, hour, to, seconds)
 	_easing.tween_callback(func() -> void: _easing = null)
 
 
