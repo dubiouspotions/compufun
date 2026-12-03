@@ -4,7 +4,7 @@ ProTracker MOD (kick, snare, bass, square lead, hi-hat), and afterhrs.xm, a 5-ch
 XM. Between them they use every effect that moves the song's timing (Fxx speed and BPM, Dxx, Bxx,
 E6x, EEx), so that the rendered OGGs check CompuTrack's row timing. Render them afterwards with
 tools/render_modules.sh.
-Usage: make_demo_songs.py Godot/tests/songs"""
+Usage: make_test_songs.py Godot/tests/songs"""
 import math
 import os
 import random
