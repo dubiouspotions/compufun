@@ -90,18 +90,16 @@ func run() -> void:
 	await _his_last_call()
 
 
-# With his organs in, he answers and talks about them; with them in the trash a call rings out, and he never comes for it.
+# He said his last words at the drop-off: with his organs in or in the trash, a call rings out, and he never comes for it.
 func _his_last_call() -> void:
 	for replaced: int in [0, 1]:
 		check("restore day 7, his computer done", game.restore({"day": 7, "phase": "OPEN", "arrivals": 3, "flags": {REPLACED: replaced},
 				"jobs": [{"errand": "0703_skater_bro", "slot": 0, "hardware_fixed": true, "software_fixed": true, "tested": true}]}), "")
 		var job: Job = game.jobs[0]
-		check("replaced %d: he answers" % replaced, [game.can_call(), game.answers(job)], [true, replaced == 0])
+		check("he said his last words at the drop-off", game.matching_conversation(job.errand, Conversation.Trigger.ARRIVE).lines[0].text, "I've updated my OS. I'm it. It's me. It's so fast now.")
+		check("replaced %d: he doesn't answer" % replaced, [game.can_call(), game.answers(job)], [true, false])
 		game.call_customer(job)
-		check("replaced %d: the call rings out" % replaced, game.rings_out(), replaced == 1)
-		if replaced == 0:
-			check("organs in: he talks about them", game.conversation.lines[0].text, "I've updated my OS. I'm it. It's me. It's so fast now.")
-			continue
+		check("replaced %d: the call rings out" % replaced, game.rings_out(), true)
 		game.hang_up()
 		check("replaced %d: nobody comes, and the phone doesn't call again" % replaced, [game.visitor, job.unanswered, game.can_call()], [null, true, false])
 		check("replaced %d: the day can close" % replaced, game.can_close(), true)
