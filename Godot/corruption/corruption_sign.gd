@@ -55,6 +55,14 @@ func set_stage(value: int) -> void:
 	Game.set_flag(flag(), value)
 
 
+## The Shop that the sign is in, or null outside one (a test that loads the sign alone).
+func shop() -> Shop:
+	var node := get_parent()
+	while node != null and not node is Shop:
+		node = node.get_parent()
+	return node as Shop
+
+
 func _ready() -> void:
 	add_to_group(GROUP)
 	if title.is_empty():

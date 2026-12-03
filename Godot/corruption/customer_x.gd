@@ -26,7 +26,7 @@ var _world: SubViewportContainer
 func _ready() -> void:
 	_close.visible = false
 	_close.pressed.connect(func() -> void: Game.dismiss_visitor(next_customer_seconds))
-	_shop = _find_shop()
+	_shop = shop()
 	# Right before drawing, after the camera tween moved: the [x] never lags behind the head.
 	RenderingServer.frame_pre_draw.connect(_follow)
 	super()
@@ -76,10 +76,3 @@ func _follow() -> void:
 		var shrink := float(_world.stretch_shrink)
 		_close.scale = Vector2.ONE * head.distance_to(right) * shrink / _close.size.x
 		_close.position = _world.get_global_transform() * (head * shrink) - _close.size * _close.scale * 0.5
-
-
-func _find_shop() -> Shop:
-	var node := get_parent()
-	while node != null and not node is Shop:
-		node = node.get_parent()
-	return node as Shop
