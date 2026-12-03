@@ -178,7 +178,7 @@ takes it from the printer, repairs the computer (hardware with Game's part calls
 the computer's own `ComputerState`: the volume, the eject button, Disk Defragmenter until the next afternoon, a
 property sheet, a rename, Display Properties, End Task and a delete), waits for the real boot to test it, clicks the phone
 and closes the shop at the sign. Each morning it checks that `Game.restore(Game.snapshot())` keeps
-the state.
+the state, and that only the computer on the VGA cable plays its startup sound aloud.
 
 It fails on an error, when nothing changes for two minutes of game time (a softlock: a customer who
 never comes, a test that never passes, a night that never ends, a click that lands nowhere), and when

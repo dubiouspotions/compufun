@@ -1,7 +1,8 @@
 extends "res://tests/test.gd"
 ## A computer that is switched on boots even while the cable is on another one, and connecting the
 ## cable later shows it as it got, without a new boot. The desktop then appears part by part. A
-## restore that makes the job anew (a story reload) keeps it running.
+## restore that makes the job anew (a story reload) keeps it running. Off the cable, a boot and a
+## reboot after a hang play their startup sound silently.
 
 
 func run() -> void:
@@ -44,5 +45,37 @@ func run() -> void:
 	game.changed.emit()
 	await process_frame
 	check("a restore's new job of the same computer runs on in the same desktop, with no boot", [bench._desktops.get(heir) == desktop, state.job == heir, state.is_on, state.get("_boots")], [true, true, true, boots])
+	game.jobs = [] as Array[Job]
+	bench.free()
+	await _check_startup_sounds()
+
+
+# A computer off the cable boots, hangs and reboots unheard; then the computer on the cable boots aloud.
+func _check_startup_sounds() -> void:
+	var bench: Control = load("res://ui/bench_screen.tscn").instantiate()
+	root.add_child(bench)
+	var on_cable := Job.new(load("res://customers/skater_bro.tres"), Problem.new(), 0, 0)
+	var parked := Job.new(load("res://customers/nice_lady.tres"), load("res://problems/hamster.tres"), 0, 0)
+	game.jobs = [on_cable, parked] as Array[Job]
+	game.connect_cable(on_cable)
+	var startups: Array[AudioStreamPlayer] = []
+	var heard: Dictionary[String, Array] = {"Skater bro": [], "Nice lady": []}  # true: aloud, as each starts
+	var collect := func(node: Node) -> void:
+		if node is AudioStreamPlayer and node.get_parent().get(&"startup_sound") == (node as AudioStreamPlayer).stream:
+			startups.append(node)
+	node_added.connect(collect)
+	game.set_powered(parked, true)
+	for _frame in 60 * 120:
+		if heard["Nice lady"].size() == 2 and not heard["Skater bro"].is_empty():
+			break
+		if heard["Nice lady"].size() == 2:
+			game.set_powered(on_cable, true)
+		for player in startups.duplicate():
+			if player.playing:
+				startups.erase(player)
+				heard[player.get_parent().computer.job.customer.display_name].append(db_to_linear(player.volume_db) > 0.001)
+		await process_frame
+	node_added.disconnect(collect)
+	check("off the cable, the boot and the reboot after the hang play silently; on the cable, aloud", heard, {"Skater bro": [true], "Nice lady": [false, false]})
 	game.jobs = [] as Array[Job]
 	bench.free()

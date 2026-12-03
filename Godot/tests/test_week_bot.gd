@@ -5,7 +5,7 @@ extends "res://tests/test.gd"
 ## computer up in CompuFunDB and prints its fix, repairs it (hardware with the parts, software through
 ## the Win95 computer's own settings, files and Disk Defragmenter), tests it, phones for the pickup,
 ## and closes the shop at the sign. It also checks that Game.restore(Game.snapshot()) keeps each
-## morning as it was.
+## morning as it was, and that only the computer on the VGA cable plays its startup sound aloud.
 ##
 ## It fails on an error, where the game stops moving and when the week doesn't end, naming the day,
 ## the errand, the step and the snapshot; and when the game has something new that it doesn't know
@@ -96,11 +96,15 @@ var _last_visit: Array = []
 var _main: Node
 var _shop: Node3D
 var _camera: Camera3D
+## The startup sounds that boots have added, until they are freed.
+var _startup_sounds: Array = []
 
 
 func run() -> void:
 	OS.add_logger(_errors)
 	_check_known()
+	node_added.connect(_on_node_added)
+	process_frame.connect(_hear_startup_sounds)
 	game.set_process(true)
 	var seeds := DEFAULT_SEEDS.duplicate()
 	if not OS.get_cmdline_user_args().is_empty():
@@ -118,6 +122,25 @@ func run() -> void:
 		_main.queue_free()
 		await process_frame
 		_errors.lines.clear()  # freeing the finale headless logs "Parameter material is null"; test_finale does too
+
+
+func _on_node_added(node: Node) -> void:
+	var player := node as AudioStreamPlayer
+	if player != null and player.stream != null and player.get_parent() != null and player.stream == player.get_parent().get(&"startup_sound"):
+		_startup_sounds.append(player)
+
+
+# Every frame, also while the bot waits inside a step: a computer off the cable boots unheard.
+func _hear_startup_sounds() -> void:
+	_startup_sounds = _startup_sounds.filter(func(player: Variant) -> bool: return is_instance_valid(player))
+	for player: AudioStreamPlayer in _startup_sounds.duplicate():
+		var state: Node = player.get_parent().get(&"computer")  # a ComputerState
+		if state == null or not player.playing or db_to_linear(player.volume_db) < 0.001:
+			continue
+		var connected: String = game.connected.customer.display_name if game.connected != null else "nothing"
+		var job: Job = state.get(&"job")
+		check("%s: only the computer on the cable plays its startup sound aloud" % _where(), job.customer.display_name, connected)
+		_startup_sounds.erase(player)
 
 
 # Fails for each enum value, SoftwareCheck type and public Game method that the bot doesn't know.
