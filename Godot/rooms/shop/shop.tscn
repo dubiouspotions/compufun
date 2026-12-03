@@ -580,9 +580,9 @@ texture = ExtResource("trash_poster")
 size = Vector2(0.38, 0.3325)
 
 [node name="PrivacyPoster" parent="Room" instance=ExtResource("23_poster")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 3.99, 1.19, -0.26)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 3.99, 1.28, -0.335)
 texture = ExtResource("privacy_poster")
-size = Vector2(0.6, 0.72)
+size = Vector2(0.75, 0.9)
 
 [node name="CorruptionSigns" type="Node" parent="."]
 script = ExtResource("corruption_signs")
