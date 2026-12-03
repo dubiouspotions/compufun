@@ -89,7 +89,7 @@ func _random_point() -> Vector2:
 
 
 func _random_speed() -> float:
-	return randf_range(speed.x, speed.y)
+	return randf_range(speed.x, speed.y) * preview_scale
 
 
 func _random_sign() -> float:

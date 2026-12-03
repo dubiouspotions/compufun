@@ -6,8 +6,20 @@ extends "res://win95/cover_screen.gd"
 
 ## How far the mouse may drift from where it first moved, in screen pixels, before the saver ends.
 @export var jitter: float = 4.0
+## The saver's size over the Win95 screen's. 1 plays it over the whole screen. Below 1 plays a
+## miniature, as in the Display Properties monitor: it ignores input, leaves the focus alone, and
+## scales its sizes and speeds in pixels by this. Set it before the saver enters the tree.
+@export var preview_scale: float = 1.0
 
 var _moved_from: Variant = null
+
+
+func _ready() -> void:
+	if preview_scale < 1.0:
+		dismissable = false
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return
+	super()
 
 
 func _gui_input(event: InputEvent) -> void:
