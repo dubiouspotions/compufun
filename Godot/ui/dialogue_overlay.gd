@@ -67,8 +67,8 @@ const _MATCH_NEUTRAL_HEIGHT := "young_entrepreneur/portrait_irritated03.png"
 @export_range(0.0, 0.5, 0.01) var choice_stagger_seconds: float = 0.06
 ## The colours of a choice, the player's words, and of a choice under the mouse, with the keyboard
 ## focus or picked.
-@export var choice_color: Color = Color(1.0, 0.86, 0.62)
-@export var choice_hover_color: Color = Color(1.0, 1.0, 1.0)
+@export var choice_color: Color = Color(0.96, 0.95, 0.92)
+@export var choice_hover_color: Color = Color(1.0, 0.82, 0.45)
 ## The colour of a choice that the player already picked in this conversation.
 @export var asked_color: Color = Color(0.6, 0.6, 0.62)
 
