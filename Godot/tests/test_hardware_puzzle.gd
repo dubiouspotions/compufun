@@ -63,6 +63,10 @@ func run() -> void:
 	await process_frame
 	var fan_spot: Hotspot = case.get(&"_places").get_node("fan/Hotspot")
 	check("its place takes the click, and shows no ghost to put it in", [fan_spot.input_ray_pickable, _ghosts(case)["fan"]], [true, "empty"])
+	check("the faint ghosts hide behind the case's walls", (case.get(&"_ghost_empty") as ShaderMaterial).get_shader_parameter(&"behind_walls"), true)
+	case.call(&"_on_hover", fan_spot, -1, true)
+	check("under the mouse, its ghost shows through them", [_ghosts(case)["fan"], (case.get(&"_ghost_empty_hover") as ShaderMaterial).get_shader_parameter(&"behind_walls")], ["through", false])
+	case.call(&"_on_hover", fan_spot, -1, false)
 	fan_spot.clicked.emit(fan_spot)
 	check("but won't take the fan over the empty CPU socket", [put_refusals, game.hand.part, job.piece(fan)], [[[job, fan]], fan, null])
 	var missing: Node3D = case.get(&"_missing")
@@ -70,7 +74,7 @@ func run() -> void:
 	check("a ghost CPU shows in the socket", [missing != null and missing.get_parent().name == &"cpu", missing.scene_file_path if missing != null else "", ghost_mesh.material_override == case.get(&"_ghost_missing") if ghost_mesh != null else false], [true, cpu.model.resource_path, true])
 	var shown_for: Vector2 = case.get(&"missing_seconds")
 	await create_timer(shown_for.x + shown_for.y / 2.0).timeout
-	var alpha: float = (case.get(&"_ghost_missing") as StandardMaterial3D).albedo_color.a
+	var alpha: float = ((case.get(&"_ghost_missing") as ShaderMaterial).get_shader_parameter(&"color") as Color).a
 	check("and fades", alpha > 0.0 and alpha < (case.get(&"missing_color") as Color).a, true)
 	await create_timer(shown_for.y / 2.0 + 0.1).timeout
 	check("then it's gone", is_instance_valid(missing), false)
@@ -112,13 +116,13 @@ func run() -> void:
 	case.queue_free()
 
 
-# Each place with a ghost in the open case, to "usable" (where the hand's piece goes) or "empty".
+# Each place with a ghost in the open case, to "usable" (where the hand's piece goes), "empty", or "through" (empty, under the mouse).
 func _ghosts(case: Node3D) -> Dictionary:
 	var found := {}
 	for ghost: Node3D in case.get(&"_ghosts"):
 		var mesh: MeshInstance3D = ghost.find_children("*", "MeshInstance3D", true, false)[0]
 		if ghost.get_parent().get_parent() == case.get(&"_places"):
-			found[String(ghost.get_parent().name)] = "empty" if mesh.material_override == case.get(&"_ghost_empty") else "usable"
+			found[String(ghost.get_parent().name)] = {case.get(&"_ghost_empty"): "empty", case.get(&"_ghost_empty_hover"): "through"}.get(mesh.material_override, "usable")
 	return found
 
 

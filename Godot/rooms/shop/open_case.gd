@@ -15,6 +15,7 @@ extends Node3D
 const HOTSPOT: PackedScene = preload("res://rooms/hotspot.tscn")
 const SCREW_MATERIAL: Material = preload("res://materials/metal.tres")
 const PULSE_RING: Shader = preload("res://shaders/pulse_ring.gdshader")
+const CASE_GHOST: Shader = preload("res://shaders/case_ghost.gdshader")
 
 ## The seconds that the screwdriver turns one screw.
 @export var screw_seconds: float = 0.45
@@ -22,7 +23,8 @@ const PULSE_RING: Shader = preload("res://shaders/pulse_ring.gdshader")
 @export var usable_color: Color = Color(1.0, 0.84, 0.35)
 @export var hover_color: Color = Color(0.8, 0.95, 1.0)
 ## The colour of the faint ghost in each empty place that the hand's piece can't go into now, which
-## shows through what lies on it; its alpha is how much of it shows.
+## shows through what lies on it but not through the case's walls, unless the mouse is on the place;
+## its alpha is how much of it shows.
 @export var empty_color: Color = Color(1.0, 1.0, 1.0, 0.25)
 ## When a piece won't go in because the part under it is missing (Game.put_refused), a ghost of that
 ## part shows in its place in this colour, then fades out: shown for missing_seconds.x, fading for .y.
@@ -105,8 +107,9 @@ var _outline_hover: StandardMaterial3D
 var _outline_broken_hover: StandardMaterial3D
 var _ghost: StandardMaterial3D
 var _ghost_hover: StandardMaterial3D
-var _ghost_empty: StandardMaterial3D
-var _ghost_missing: StandardMaterial3D
+var _ghost_empty: ShaderMaterial
+var _ghost_empty_hover: ShaderMaterial
+var _ghost_missing: ShaderMaterial
 var _missing: Node3D  # the ghost of the missing part under a refused piece, while it shows
 var _missing_fade: Tween
 var _outlined: Array[MeshInstance3D] = []
@@ -147,11 +150,9 @@ func _ready() -> void:
 	_outline_broken_hover = Hotspot.outline_material(outline.broken_hover_color, outline_width)
 	_ghost = Hotspot.ghost_material(usable_color)
 	_ghost_hover = Hotspot.ghost_material(hover_color)
-	_ghost_empty = Hotspot.ghost_material(empty_color)
-	_ghost_empty.albedo_color = empty_color
-	_ghost_empty.no_depth_test = true  # shows through what lies on the place
-	_ghost_missing = Hotspot.ghost_material(missing_color)
-	_ghost_missing.no_depth_test = true
+	_ghost_empty = _case_ghost(empty_color)
+	_ghost_empty_hover = _case_ghost(empty_color, false)
+	_ghost_missing = _case_ghost(missing_color)
 	_ghost_missing.render_priority = 1  # over the faint ghosts in the same places
 	Game.put_refused.connect(_on_put_refused)
 	_screw_ring = ShaderMaterial.new()
@@ -591,6 +592,7 @@ func _sync_highlights() -> void:
 	for ghost: Node3D in _ghosts:
 		ghost.queue_free()
 	_ghosts.clear()
+	_place_case_ghosts()
 	for screw: Array in _screws:
 		(screw[2] as Node3D).visible = false
 	if not active:
@@ -609,7 +611,7 @@ func _sync_highlights() -> void:
 			var hovered: bool = _hovered == hotspot or (not lying.is_empty() and _hovered == lying[1])
 			_add_ghost(part.piece_part().model, place, _ghost_hover if hovered else _ghost)  # the hardware that belongs there, whatever the hand holds
 		elif job.case_open:
-			_add_ghost(part.piece_part().model, place, _ghost_empty)
+			_add_ghost(part.piece_part().model, place, _ghost_empty_hover if _hovered == hotspot else _ghost_empty)
 	for piece: Piece in _lying:
 		var laid: Array = _lying[piece]
 		if (laid[1] as Hotspot).input_ray_pickable and Game.hand == null:
@@ -658,6 +660,38 @@ func _highlight(node: Node3D, hotspot: Hotspot, broken: bool = false) -> void:
 		_outlined.append(mesh)
 
 
+# A ghost in [param color] that shows through the pieces in the case, and through its walls unless [param behind_walls].
+func _case_ghost(color: Color, behind_walls: bool = true) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = CASE_GHOST
+	material.set_shader_parameter(&"color", color)
+	material.set_shader_parameter(&"behind_walls", behind_walls)
+	var inside := _inside()
+	material.set_shader_parameter(&"inside_min", inside.position)
+	material.set_shader_parameter(&"inside_max", inside.end)
+	return material
+
+
+# The inside of the case in the Shell's space: between the walls' inner faces, up to their rim.
+func _inside() -> AABB:
+	var box := func(wall: NodePath) -> AABB:
+		var mesh := get_node(wall) as MeshInstance3D
+		return mesh.transform * mesh.get_aabb()
+	var left: AABB = box.call(^"Shell/TopWall")
+	var right: AABB = box.call(^"Shell/BottomWall")
+	var back: AABB = box.call(^"Shell/Back")
+	var front: AABB = box.call(^"Shell/Bezel")
+	var from := Vector3(left.end.x, 0.0, back.end.z)
+	return AABB(from, Vector3(right.position.x, back.end.y, front.position.z) - from)
+
+
+# Tells the case ghosts where the case is now.
+func _place_case_ghosts() -> void:
+	var to_case := Projection(($Shell as Node3D).global_transform.affine_inverse())
+	for material: ShaderMaterial in [_ghost_empty, _ghost_empty_hover, _ghost_missing]:
+		material.set_shader_parameter(&"world_to_case", to_case)
+
+
 func _add_ghost(model: PackedScene, where: Node3D, material: Material) -> void:
 	var ghost := _make_ghost(model, where, material)
 	if ghost != null:
@@ -688,10 +722,12 @@ func _on_put_refused(refused_job: Job, place: Part) -> void:
 	_missing = _make_ghost(place.sits_on.piece_part().model, _place(place.sits_on), _ghost_missing)
 	if _missing == null:
 		return
-	_ghost_missing.albedo_color = missing_color
+	_place_case_ghosts()
+	var fade := func(alpha: float) -> void: _ghost_missing.set_shader_parameter(&"color", Color(missing_color, alpha))
+	fade.call(missing_color.a)
 	_missing_fade = create_tween()
 	_missing_fade.tween_interval(missing_seconds.x)
-	_missing_fade.tween_property(_ghost_missing, "albedo_color:a", 0.0, missing_seconds.y)
+	_missing_fade.tween_method(fade, missing_color.a, 0.0, missing_seconds.y)
 	_missing_fade.tween_callback(_missing.queue_free)
 
 
