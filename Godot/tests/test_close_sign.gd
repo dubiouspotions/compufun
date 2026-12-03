@@ -1,8 +1,8 @@
 extends "res://tests/test.gd"
 ## The player, inside, reads the side that faces in: OPEN while the shop is closed and CLOSED while
 ## it is open. The Open sign takes clicks and pulses an outline only while the shop can open or close, turns
-## over on its strings with its flip sound, and the close question comes in the game's panel before
-## day 4's warp and in a Win95 message box from it on; a change of view answers No.
+## over on its strings with its flip sound, and the close question comes in the game's panel until
+## the week's last day and in a Win95 message box on it; a change of view answers No.
 
 var _seen_flips: Dictionary = {}
 
@@ -66,10 +66,15 @@ func run() -> void:
 	check("closed for the night, the player reads OPEN", shown.call() == sign.get("open_texture"), true)
 	game.start_day(game.day_of(2))
 	check("the next morning it stays turned: no flip", [game.phase, _flips(sign)], [game.Phase.CLOSED, 2])
-	var day_4: Day = game.day_of(4)
-	check("restore day 4", game.restore({"day": 4, "arrivals": day_4.codes().size()}), "")
+	var day_6: Day = game.day_of(6)
+	check("restore day 6", game.restore({"day": 6, "arrivals": day_6.codes().size()}), "")
 	end_of_day.call("ask")
-	check("day 4 asks in a Win95 message box", [panel.visible, win95.visible], [false, true])
+	check("day 6 still asks in the panel", [panel.visible, win95.visible], [true, false])
+	(end_of_day.get_node("%No") as Button).pressed.emit()
+	var day_7: Day = game.day_of(7)
+	check("restore day 7, the last", [game.restore({"day": 7, "arrivals": day_7.codes().size()}), game.has_next_day()], ["", false])
+	end_of_day.call("ask")
+	check("the last day asks in a Win95 message box", [panel.visible, win95.visible], [false, true])
 	var sounds := end_of_day.find_children("*", "AudioStreamPlayer", true, false)
 	check("the message box asks silently: the sign is enough", sounds.size(), 0)
 	game.go_to_view(&"Right")

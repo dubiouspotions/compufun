@@ -251,7 +251,7 @@ func _act() -> void:
 		if panel_yes.is_visible_in_tree():
 			await _click(_screen_of(panel_yes, panel_yes.size / 2.0))
 		else:
-			await _click_button(_main.get_node("%EndOfDay"), "Yes")  # the Win95 message box, from day 4's warp
+			await _click_button(_main.get_node("%EndOfDay"), "Yes")  # the Win95 message box, on the last day
 		return
 	if game.visitor_state == GAME.VisitorState.TALKING:
 		await _talk()
