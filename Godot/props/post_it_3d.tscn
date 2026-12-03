@@ -127,6 +127,18 @@ outline_size = 0
 autowrap_mode = 3
 width = 212.0
 
+[node name="CheckHardwareText" type="Label3D" parent="Testing"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0175, 0, 0)
+pixel_size = 0.0004
+texture_filter = 0
+modulate = Color(0.74, 0.28, 0, 1)
+text = "Check hardware"
+font_size = 32
+outline_size = 0
+autowrap_mode = 3
+width = 212.0
+
 [node name="Failed" type="Node3D" parent="."]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.03, 0.001)

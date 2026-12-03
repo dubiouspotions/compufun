@@ -29,6 +29,7 @@ func _ready() -> void:
 	if desktop_scene == null:
 		push_error("BenchScreen: desktop_scene is empty")
 	Game.changed.connect(_sync)
+	pointer_changed.connect(_report_desktop)
 	_sync()
 
 
@@ -74,6 +75,14 @@ func _sync() -> void:
 				desktop.get_parent().remove_child(desktop)
 			home.add_child(desktop)
 	_no_signal.visible = shown == null
+	_report_desktop()
+
+
+# The connected computer's desktop is up once its pointer shows.
+func _report_desktop() -> void:
+	var job := Game.connected
+	if job != null and job.powered and not job.desktop_seen and job in Game.jobs and pointer_visible():
+		Game.set_desktop_seen(job)
 
 
 # The job that Game.restore made anew for [param job]'s computer (a story reload restores the

@@ -1188,6 +1188,15 @@ func set_tested(job: Job) -> void:
 	changed.emit()
 
 
+## The bench screen reports that the player has seen [param job]'s Win95 desktop on it (see
+## [member Job.desktop_seen]). The job must be on the counter.
+func set_desktop_seen(job: Job) -> void:
+	if not _on_counter(job, "set_desktop_seen") or job.desktop_seen:
+		return
+	job.desktop_seen = true
+	changed.emit()
+
+
 ## Starts a new CompuFunDB search for the symptom [param query], with the checks [param offered],
 ## none marked, and returns it.
 func search_db(query: String, offered_symptoms: PackedStringArray) -> DbSearch:
@@ -1638,6 +1647,7 @@ func restore(state: Dictionary) -> String:
 			job.panel_screws.assign(panel.map(func(v: Variant) -> bool: return bool(v)))
 		job.tested = bool(data.get("tested", job.fixed))  # reports from before the test count fixed as tested
 		job.unanswered = bool(data.get("unanswered", false))
+		job.desktop_seen = bool(data.get("desktop_seen", false))
 		if job.powered and not can_power_on(job):
 			return _refuse("job %d: a computer that misses a part can't be on" % i)
 		if data.has("defrag_started"):

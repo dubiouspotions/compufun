@@ -99,6 +99,16 @@ var fixed: bool:
 ## [member Problem.hangs_after] seconds. Game clears it each time the computer stops being fixed.
 var tested: bool = false
 
+## The player has seen this computer's Win95 desktop on the bench screen on this visit
+## (Game.set_desktop_seen).
+var desktop_seen: bool = false
+
+## The post-it says "Check hardware": the computer runs with an empty case (Problem.empty_case), the
+## player has seen its desktop, and its side panel hasn't come off on this visit.
+var needs_opening: bool:
+	get:
+		return problem != null and problem.empty_case and desktop_seen and not was_opened
+
 ## The phone called about this computer and nobody answered (Game.rings_out), or the shop closed
 ## with it left without a problem (Game.close_shop): the phone never calls about it, and its post-it
 ## says "Failed to pickup".
@@ -259,6 +269,7 @@ func snapshot() -> Dictionary:
 		"hardware_fixed": hardware_fixed,
 		"software_fixed": software_fixed,
 		"tested": tested,
+		"desktop_seen": desktop_seen,
 		"unanswered": unanswered,
 		"powered": powered,
 		"cd_tray_open": cd_tray_open,

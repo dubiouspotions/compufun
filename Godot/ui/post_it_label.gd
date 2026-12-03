@@ -2,7 +2,8 @@ class_name PostItLabel
 extends Control
 ## The post-it that the player reads in the Workview, written in sharp UI text over the 3D paper (a
 ## PostIt3D with text_3d off) and following it as the camera moves: the perceived issue; "Needs
-## testing" next to the 3D exclamation mark while the computer is fixed but not tested; then the
+## testing" next to the 3D exclamation mark while the computer is fixed but not tested, or "Check
+## hardware" while it needs opening (Job.needs_opening); then the
 ## prompt to call the customer next to the 3D check; once a call about it rang out, "Failed to
 ## pickup" next to the 3D X.
 
@@ -30,6 +31,8 @@ var job: Job:
 @onready var _pickup_text: String = _pickup.text  # before it is broken into lines
 @onready var _testing: Label = %Testing
 @onready var _testing_text: String = _testing.text
+@onready var _check_hardware: Label = %CheckHardware
+@onready var _check_hardware_text: String = _check_hardware.text
 @onready var _failed: Label = %Failed
 @onready var _failed_text: String = _failed.text
 
@@ -90,6 +93,7 @@ func _break_lines(issue: String) -> void:
 	_issue.text = issue
 	_pickup.text = _pickup_text
 	_testing.text = _testing_text
+	_check_hardware.text = _check_hardware_text
 	_failed.text = _failed_text
 	var paper := Vector2(LAYOUT_WIDTH, LAYOUT_WIDTH)
 	var font_size := _largest_fitting(paper, true, roundi(LAYOUT_WIDTH * font_fraction))
@@ -109,8 +113,9 @@ func _sync() -> void:
 	var failed := job != null and job.unanswered
 	_pickup.visible = job != null and job.done and not failed
 	_testing.visible = job != null and job.fixed and not job.tested and not failed
+	_check_hardware.visible = job != null and job.needs_opening and not failed
 	_failed.visible = failed
 
 
 func _labels() -> Array[Label]:
-	return [_issue, _pickup, _testing, _failed]
+	return [_issue, _pickup, _testing, _check_hardware, _failed]
