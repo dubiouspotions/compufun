@@ -138,7 +138,7 @@ func _build() -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	head.add_child(LabUI.button("Close", hide))
-	var about := LabUI.label("Your edits live in your user folder until main has the same text; then they disappear. Send makes them a GitHub issue for the team.", 14, LabUI.DIM)
+	var about := LabUI.label("Your edits live in your user folder until main has the same text; then they disappear. Where main changed a file since you edited it, the game plays main's until you keep yours. Send makes them a GitHub issue for the team.", 14, LabUI.DIM)
 	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(about)
 	var scroll := ScrollContainer.new()

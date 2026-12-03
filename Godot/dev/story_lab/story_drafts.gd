@@ -101,6 +101,17 @@ func texts() -> Dictionary[String, String]:
 	return _texts.duplicate() if not to_checkout else none
 
 
+## path to text of the drafts that the game plays: [method texts] without each draft whose file
+## main changed since it started ([method main_changed]). Main's text plays for those until the
+## writer keeps theirs ([method keep_mine]) or discards it. Asks git about every draft.
+func playing() -> Dictionary[String, String]:
+	var found := texts()
+	for path: String in found.keys():
+		if main_changed(path):
+			found.erase(path)
+	return found
+
+
 ## The paths with a draft, sorted.
 func paths() -> PackedStringArray:
 	var found := PackedStringArray(texts().keys())

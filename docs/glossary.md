@@ -219,7 +219,7 @@ bullets or other separators, so that tools can parse every glossary the same way
 **Week board**: The Story Lab's week (`dev/story_lab/week_board.gd`): a column per day, split into bands, Before opening, Morning, Midday, Afternoon and At closing. Each errand card sits under the band of its daypart; a card dropped on a band's heading goes to the band's end, one dropped on a card goes next to it, and both take the band's daypart. At closing lists the day's closing facts. A chip shows where each corruption sign starts. Cards drag between places and bands; customers and signs drag onto it from the strips above it, a customer to make an errand and a sign to start there.
 *Avoid:* timeline, calendar, week view.
 
-**Draft**: A writer's edit of a story file, kept in the player's user folder until `main` has it (`user://story_drafts/`). The game plays drafts over the files from `main`; Send turns them into a GitHub issue.
+**Draft**: A writer's edit of a story file, kept in the player's user folder until `main` has it (`user://story_drafts/`). The game plays drafts over the files from `main`, except a draft whose file `main` changed since the draft started: `main`'s plays until the writer keeps theirs (Drafts, Keep mine). Send turns them into a GitHub issue.
 *Avoid:* local change, patch, overlay.
 
 **Unfinished text**: A writer's text of a story file that doesn't parse yet, kept beside the drafts (`user://story_drafts/unfinished/`, `StoryDrafts.unfinished`) so that a quit doesn't lose it. The game doesn't play it and Send doesn't send it; the Story Lab's text view opens it with its errors, and once it parses it becomes the draft.

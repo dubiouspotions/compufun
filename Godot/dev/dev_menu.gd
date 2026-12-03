@@ -39,10 +39,19 @@ func _play_drafts() -> void:
 	var drafts := StoryDrafts.new()
 	for error: String in drafts.load_drafts():
 		push_error("Dev menu: a Story Lab draft doesn't read: " + error)
-	if drafts.texts().is_empty():
-		return
-	for error: String in Game.load_story(drafts.texts()):
+	for error: String in play_drafts(drafts):
 		push_error("Dev menu: the game can't play the Story Lab drafts: " + error)
+
+
+## Plays [param drafts] in the game from now on, as [method StoryDrafts.playing] picks them, and
+## warns about each draft that main's newer text replaces. Returns the errors of
+## [method Game.load_story]; with none to play, it keeps the week that plays.
+static func play_drafts(drafts: StoryDrafts) -> PackedStringArray:
+	var playing := drafts.playing()
+	for path: String in drafts.paths():
+		if not playing.has(path):
+			push_warning("Story Lab: main changed %s since your draft of it started, so the game plays main's. Compare them in the Story Lab's Drafts (F4)." % path)
+	return Game.load_story(playing) if not playing.is_empty() else PackedStringArray()
 
 
 ## Opens the Story Lab when [param args] (the user arguments after "--") hold "--story-lab", and

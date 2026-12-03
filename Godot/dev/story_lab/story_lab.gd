@@ -91,7 +91,7 @@ func _ready() -> void:
 	if not errors.is_empty():
 		_say("Some drafts don't read: " + "; ".join(errors), true)
 	elif not changed_on_main.is_empty():
-		_say("Main changed %d files since you edited them: open Drafts to compare." % changed_on_main.size(), true)
+		_say("Main changed %d files since you edited them, and the game plays main's: open Drafts to compare." % changed_on_main.size(), true)
 	elif not drafts.unfinished_paths().is_empty():
 		_say("%d files have unfinished text that doesn't parse yet: open Drafts to see which." % drafts.unfinished_paths().size(), true)
 	else:
@@ -685,9 +685,13 @@ func _store_unfinished(path: String, text: String) -> void:
 
 # With [param patch_only], the save changed only a setup patch: the game takes it without a restore.
 func _after_store(patch_only: bool = false) -> void:
-	var errors: PackedStringArray = Game.load_story(drafts.texts(), patch_only)
+	var playing := drafts.playing()
+	var held := drafts.texts().size() - playing.size()
+	var errors: PackedStringArray = Game.load_story(playing, patch_only)
 	refresh()
-	if errors.is_empty():
+	if errors.is_empty() and held > 0:
+		_say("Saved. Main changed %d of your files since you edited them, and the game plays main's: open Drafts to compare." % held, true)
+	elif errors.is_empty():
 		_say("Saved. The game plays it now." if not drafts.to_checkout else "Saved into the checkout.")
 	else:
 		_say("Saved, but the game can't play the week: " + errors[0], true)

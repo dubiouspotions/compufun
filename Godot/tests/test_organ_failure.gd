@@ -5,6 +5,8 @@ extends "res://tests/test.gd"
 
 const ORGANS := {&"motherboard": &"heart", &"cpu": &"spleen", &"fan": &"lungs", &"ram_1": &"kidney_left", &"ram_2": &"kidney_right", &"gpu": &"liver", &"hard_drive": &"brain"}
 const REPLACED := &"skater_organs_replaced"
+const ERRAND := "res://story/errands/0703_skater_bro.errand"
+const LAST_WORDS := "I've updated my OS. I'm it. It's me. It's so fast now."
 
 
 func run() -> void:
@@ -88,6 +90,7 @@ func run() -> void:
 	check("the trash holds his organs", Job.pieces_data(game.trashed).slice(-7), ["lungs", "spleen", "kidney_left", "kidney_right", "liver", "brain", "heart"])
 
 	await _his_last_call()
+	_he_talks_over_a_draft_that_main_changed()
 
 
 # He said his last words at the drop-off: with his organs in or in the trash, a call rings out, and he never comes for it.
@@ -103,3 +106,41 @@ func _his_last_call() -> void:
 		game.hang_up()
 		check("replaced %d: nobody comes, and the phone doesn't call again" % replaced, [game.visitor, job.unanswered, game.can_call()], [null, true, false])
 		check("replaced %d: the day can close" % replaced, game.can_close(), true)
+
+
+# A writer's draft from before main moved his lines to the drop-off has none: main's plays, so he talks as he walks in.
+func _he_talks_over_a_draft_that_main_changed() -> void:
+	var drafts := StoryDrafts.new(user_dir() + "drafts/")
+	var main_text := drafts.checkout_text(ERRAND)
+	var head := ["before"]  # an Array: a lambda captures a String by value
+	drafts.git = func(arguments: PackedStringArray) -> Dictionary:
+		match arguments[0]:
+			"rev-parse":
+				return {"code": 0, "out": head[0] + "\n"}
+			"cat-file":
+				return {"code": 0, "out": ""}
+			"show":
+				return {"code": 0, "out": "customer: skater_bro\nproblem: organ_failure\n\n== phone\n" if arguments[1].begins_with("before:") else main_text}
+		return {"code": 1, "out": ""}
+	var dev_menu: GDScript = load("res://dev/dev_menu.gd")  # loaded, not named: it names the Game autoload, which a -s script can't
+	var old_draft := main_text.replace("== drop-off", "== phone [if %s]" % REPLACED).trim_suffix("\n== phone\n")
+	check("the old draft saves, without a drop-off", [drafts.put(ERRAND, old_draft), old_draft.contains("== drop-off")], ["", false])
+	check("main changed his errand since the draft started", drafts.main_changed(ERRAND), true)
+	check("the game plays main's", [dev_menu.call(&"play_drafts", drafts), game.story_drafts], [PackedStringArray(), {}])
+	check("he walks in on day 7 and talks", _walk_in(), [game.VisitorState.TALKING, LAST_WORDS])
+	head[0] = "now"
+	check("Keep mine", drafts.keep_mine(ERRAND), "")
+	check("the kept draft plays", [dev_menu.call(&"play_drafts", drafts), game.story_drafts.keys()], [PackedStringArray(), [ERRAND]])
+	check("and with nothing to say at the drop-off, he goes at once", _walk_in(), [game.VisitorState.WALKING_OUT, ""])
+	check("main's week again", game.load_story(), PackedStringArray())
+
+
+# Skater Bro walks in on day 7 and reaches the counter: [visitor state, the first line he says or ""].
+func _walk_in() -> Array:
+	var refused: String = game.restore({"day": 7, "phase": "OPEN", "arrivals": 3, "daypart": "AFTERNOON", "jobs": [{"errand": "0701_hat_guy", "slot": 0}],
+			"visitor": "res://customers/skater_bro.tres", "visit": "DROP_OFF", "visitor_state": "WALKING_IN"})
+	if refused != "":
+		return [refused]
+	game.customer_arrived()
+	var talk: Conversation = game.conversation
+	return [game.visitor_state, talk.lines[0].text if talk != null else ""]
