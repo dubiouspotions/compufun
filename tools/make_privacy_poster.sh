@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Draws the employee notice on the right wall that customers' computers are private: the CompuFun
+# Draws the employee notice in the storage room that customers' computers are private: the CompuFun
 # logo (Godot/ui/logos/compufun_logo_red.png) and NOTICE on a red band, then the notice in bold red
 # and black capitals on white paper. Needs ImageMagick 7.
-# The Right view shows the poster about 75 x 90 pixels of the 480 x 270 world buffer, so the notice is
+# The Storage view shows the poster about 105 x 110 pixels of the 480 x 270 world buffer, so the notice is
 # four short lines that each fill the width, and a stroke fattens the letters so that the
 # nearest-texel sampling keeps them whole.
 # Usage: make_privacy_poster.sh Godot/materials/textures/privacy_poster.png

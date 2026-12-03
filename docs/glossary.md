@@ -80,7 +80,7 @@ bullets or other separators, so that tools can parse every glossary the same way
 
 **Tutorial**: Day 1's first visit: the middle manager, already at the counter before the shop opens, explains the job (errand `0101`). The game holds his first line until the start-of-game logo has zoomed part way, and a Skip tutorial button jumps past his talk to the closed shop, ready to open.
 
-**Poster**: A paper picture on a shop wall (`props/poster.tscn`); each one sets its picture and size in the inspector. The shop has the "It's not a bug" poster on the front wall, the commercial poster on the right wall (`Room/CommercialPoster`), and beside the work desk the notice that customers' computers are private (`Room/PrivacyPoster`).
+**Poster**: A paper picture on a shop wall (`props/poster.tscn`); each one sets its picture and size in the inspector. The shop has the "It's not a bug" poster on the front wall, the commercial poster on the right wall (`Room/CommercialPoster`), and in the storage room, above the parts boxes, the notice that customers' computers are private (`Room/Storage/PrivacyPoster`).
 *Avoid:* ad, advert, sign.
 
 **Hat**: The scene that a 3D customer wears on the head (`Customer.hat`), matching the hat in the portrait and clear of the face. `CustomerBody` puts it on the `HatMount` at the brow line. Pierre wears the cap (`props/cap.tscn`) backwards; the retired accountant wears the fedora (`props/fedora.tscn`).

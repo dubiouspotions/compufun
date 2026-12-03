@@ -7,13 +7,11 @@
 [ext_resource type="PackedScene" path="res://props/hanging_bulb.tscn" id="5_light"]
 [ext_resource type="PackedScene" path="res://props/shelf.tscn" id="6_shelf"]
 [ext_resource type="Material" path="res://materials/cardboard.tres" id="7_cardboard"]
-[ext_resource type="Material" path="res://materials/metal.tres" id="8_metal"]
 [ext_resource type="PackedScene" path="res://props/crt_monitor.tscn" id="9_monitor"]
 [ext_resource type="PackedScene" path="res://props/pc_tower.tscn" id="10_tower"]
 [ext_resource type="PackedScene" path="res://props/keyboard.tscn" id="11_keyboard"]
 [ext_resource type="PackedScene" path="res://props/computer_box.tscn" id="12_computer_box"]
 [ext_resource type="PackedScene" path="res://props/bin_rack.tscn" id="13_bin_rack"]
-[ext_resource type="PackedScene" path="res://props/cable_coil.tscn" id="14_cable_coil"]
 [ext_resource type="PackedScene" path="res://props/desk.tscn" id="20_desk"]
 [ext_resource type="PackedScene" path="res://props/part_box.tscn" id="21_box"]
 [ext_resource type="Resource" path="res://parts/motherboard.tres" id="22_motherboard"]
@@ -25,6 +23,7 @@
 [ext_resource type="Resource" path="res://parts/antivirus_floppy.tres" id="22_antivirus_floppy"]
 [ext_resource type="PackedScene" path="res://props/poster.tscn" id="poster"]
 [ext_resource type="Texture2D" path="res://materials/textures/sticker_korea.png" id="sticker_korea"]
+[ext_resource type="Texture2D" path="res://materials/textures/privacy_poster.png" id="privacy_poster"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_floor"]
 size = Vector3(3.9, 0.1, 3.2)
@@ -43,9 +42,6 @@ subdivide_height = 5
 
 [sub_resource type="BoxMesh" id="BoxMesh_sign"]
 size = Vector3(0.02, 0.2, 0.8)
-
-[sub_resource type="BoxMesh" id="BoxMesh_rail"]
-size = Vector3(0.62, 0.025, 0.03)
 
 [sub_resource type="BoxMesh" id="BoxMesh_carton_0"]
 size = Vector3(0.34, 0.26, 0.36)
@@ -378,16 +374,7 @@ part = ExtResource("22_antivirus_floppy")
 [node name="BinRack" parent="Parts" instance=ExtResource("13_bin_rack")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.93, -0.4)
 
-[node name="CableRail" type="MeshInstance3D" parent="Parts"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 1.42, -0.385)
-material_override = ExtResource("8_metal")
-mesh = SubResource("BoxMesh_rail")
-
-[node name="Cable0" parent="Parts/CableRail" instance=ExtResource("14_cable_coil")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.22, 0, 0.02)
-
-[node name="Cable1" parent="Parts/CableRail" instance=ExtResource("14_cable_coil")]
-transform = Transform3D(0.9903, 0, 0.1392, 0, 1, 0, -0.1392, 0, 0.9903, -0.01, 0, 0.02)
-
-[node name="Cable2" parent="Parts/CableRail" instance=ExtResource("14_cable_coil")]
-transform = Transform3D(0.9962, 0, -0.0872, 0, 1, 0, 0.0872, 0, 0.9962, 0.2, 0, 0.02)
+[node name="PrivacyPoster" parent="." instance=ExtResource("poster")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.15, 1.17, -1.495)
+texture = ExtResource("privacy_poster")
+size = Vector2(0.45, 0.54)
