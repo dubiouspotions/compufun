@@ -8,7 +8,9 @@ extends CorruptionSign
 ## the tada, Windows 3.1's startup sound, for a computer booting.
 @export var noises: SoundSet
 ## The chance, from 0 to 1, that one action makes a noise.
-@export_range(0.0, 1.0, 0.05) var chance: float = 0.1
+@export_range(0.0, 1.0, 0.01) var chance: float = 0.05
+## The shortest time between two noises, in seconds of play: actions in between make none.
+@export_range(0.0, 600.0, 5.0) var min_gap_seconds: float = 60.0
 
 var _shop: Node
 var _heard_hand: Piece
@@ -16,6 +18,7 @@ var _heard_cable: Job
 var _heard_jump: int
 ## The frame of the last roll: a click that also changes the hand is one action, with one roll.
 var _rolled_frame: int = -1
+var _since_noise: float = INF
 
 
 func _ready() -> void:
@@ -31,6 +34,10 @@ func _ready() -> void:
 	_heard_jump = Game.jump
 	Game.changed.connect(_hear_changes)
 	super()
+
+
+func _process(delta: float) -> void:
+	_since_noise += delta
 
 
 func _listen(node: Node) -> void:
@@ -53,10 +60,12 @@ func _hear_changes() -> void:
 		_roll(self)
 
 
-## Plays a noise from [param at] (in 3D when it is a Node3D) with the chance [member chance].
+## Plays a noise from [param at] (in 3D when it is a Node3D) with the chance [member chance], once
+## [member min_gap_seconds] have passed since the last.
 func _roll(at: Node) -> void:
-	if stage() == 0 or noises == null or Engine.get_process_frames() == _rolled_frame:
+	if stage() == 0 or noises == null or Engine.get_process_frames() == _rolled_frame or _since_noise < min_gap_seconds:
 		return
 	_rolled_frame = Engine.get_process_frames()
 	if randf() < chance:
+		_since_noise = 0.0
 		noises.play_at(at)
