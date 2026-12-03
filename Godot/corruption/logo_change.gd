@@ -5,8 +5,9 @@ extends CorruptionSign
 
 ## The LogoSign property that the sign turns on: &"blue" or &"cambion".
 @export var property: StringName = &"blue"
-## On: the sign also turns on [member CambionLabel.cambion] of every CambionLabel in the shop.
-@export var renames_labels: bool = false
+## On: the sign also turns on [member CambionLabel.cambion] of every CambionLabel in the shop, and
+## [member Poster.cambion] of every Poster in [constant Poster.CAMBION_GROUP].
+@export var renames_shop: bool = false
 
 var _shown: bool = false
 var _jump: int = -1
@@ -37,6 +38,8 @@ func _show(on: bool) -> void:
 	_shown = on
 	for logo: LogoSign in LogoSign.every(get_tree()):
 		logo.set(property, on)
-	if renames_labels:
+	if renames_shop:
 		for label: CambionLabel in CambionLabel.every(get_tree()):
 			label.cambion = on
+		for poster: Poster in Poster.every_cambion(get_tree()):
+			poster.cambion = on
