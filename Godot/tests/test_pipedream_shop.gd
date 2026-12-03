@@ -1,7 +1,11 @@
 extends "res://tests/test.gd"
-## The Pipedream in the shop: its pipes start in the trash can, no segment shows in front of a
-## hotspot that the Right or the Main view sees (but the pipes' own way out of the can), and while
-## the sign shows, an empty-handed click on the can doesn't look into it, while a part still goes in.
+## The Pipedream in the shop: its pipes start in the trash can and grow mostly where the Right view
+## sees them. No segment shows in front of a hotspot that the Right or the Main view sees (but the
+## pipes' own way out of the can), or in front of the middle of the bin and the work computer, which
+## the pipes may cover in part: a click there, with all pipes grown, still reaches them. While the sign
+## shows, an empty-handed click on the can doesn't look into it, while a part still goes in.
+
+const CLEAR: float = 0.33
 
 
 func run() -> void:
@@ -17,6 +21,9 @@ func run() -> void:
 	check("every pipe starts in the trash can", starts, paths.map(func(_path: Array) -> bool: return true))
 	check("and grows far", paths.any(func(path: Array) -> bool: return path.size() > 300), true)
 
+	var coverable: Array = pipes.get("coverable")
+	check("the middle third of each stays clear", pipes.get("coverable_gap") >= CLEAR, true)
+	check("the bin and the work computer may be covered in part", coverable, [can.get_node("%Hotspot"), shop.get_node("Room/WorkComputer")])
 	var hotspots: Array[Area3D] = []
 	for area: Node in shop.get_node("Room").find_children("*", "Area3D", true, false):
 		if area is Hotspot:
@@ -29,15 +36,32 @@ func run() -> void:
 		camera.fov = marker.get("fov")
 		camera.make_current()
 		var covered: Array[String] = []
+		var seen := 0
+		var segments := 0
 		for path: Array in paths:
 			for k: int in range(1, path.size()):
 				var middle := pipes.global_transform * ((Vector3(path[k - 1]) + Vector3(path[k])) * 0.5 * cell)
+				segments += 1
+				seen += 1 if camera.is_position_in_frustum(middle) else 0
 				if absf(middle.x - can_box.get_center().x) < 0.15 and absf(middle.z - can_box.get_center().z) < 0.15:
 					continue  # the way straight up out of the can
 				for hotspot: Area3D in hotspots:
-					if _on_screen(camera, _box(hotspot)) and _in_front(camera, middle, _box(hotspot)):
+					var clear := CLEAR if hotspot in coverable else 1.0
+					if _on_screen(camera, _box(hotspot)) and _in_front(camera, middle, _box(hotspot), clear):
 						covered.append("%s at %s" % [shop.get_path_to(hotspot), middle])
-		check("from the %s view, no segment in front of a hotspot" % view_name, covered.slice(0, 3), [])
+		check("from the %s view, no segment in front of a hotspot or the middle of a coverable one" % view_name, covered.slice(0, 3), [])
+		if view_name == "Right":
+			check("the Right view sees most of the pipes (%d of %d segments)" % [seen, segments], seen > segments * 0.8, true)
+			pipes.call("_show_all", 1.0)
+			await physics_frame
+			await physics_frame
+			for hotspot: Area3D in coverable:
+				var at := camera.unproject_position(_box(hotspot).get_center())
+				var ray := PhysicsRayQueryParameters3D.create(camera.project_ray_origin(at), camera.project_ray_origin(at) + camera.project_ray_normal(at) * 20.0)
+				ray.collide_with_areas = true
+				var hit := shop.get_world_3d().direct_space_state.intersect_ray(ray)
+				check("all pipes grown: a click on the middle of %s reaches it" % shop.get_path_to(hotspot), hit.get("collider"), hotspot)
+			pipes.call("_show_all", 0.0)
 		camera.queue_free()
 
 	var hotspot: Node = can.get_node("%Hotspot")
@@ -63,9 +87,9 @@ func _box(hotspot: Node) -> AABB:
 	return (hotspot as Node3D).global_transform * AABB(-size * 0.5, size)
 
 
-# True when [param point] shows on [param camera]'s screen inside [param box]'s outline, nearer than
-# its far side.
-func _in_front(camera: Camera3D, point: Vector3, box: AABB) -> bool:
+# True when [param point] shows on [param camera]'s screen inside the middle [param share] of
+# [param box]'s outline, nearer than its far side.
+func _in_front(camera: Camera3D, point: Vector3, box: AABB, share: float) -> bool:
 	if camera.is_position_behind(point):
 		return false
 	var rect := Rect2()
@@ -77,6 +101,7 @@ func _in_front(camera: Camera3D, point: Vector3, box: AABB) -> bool:
 		var at := camera.unproject_position(corner)
 		rect = Rect2(at, Vector2.ZERO) if i == 0 else rect.expand(at)
 		far = maxf(far, camera.global_position.distance_to(corner))
+	rect = Rect2(rect.get_center() - rect.size * share * 0.5, rect.size * share)
 	return rect.has_point(camera.unproject_position(point)) and camera.global_position.distance_to(point) < far
 
 

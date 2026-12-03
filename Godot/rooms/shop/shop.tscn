@@ -398,10 +398,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0, -1.2)
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.08, 1, -1.18)
 
-[node name="Pipedream" parent="Room" node_paths=PackedStringArray("clear_views", "solids") instance=ExtResource("29_pipedream")]
+[node name="Pipedream" parent="Room" node_paths=PackedStringArray("clear_views", "coverable", "solids") instance=ExtResource("29_pipedream")]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 3.45, 0.15, 1)
+bounds = AABB(-0.95, -4, -1.85, 1.45, 4.95, 1.95)
+focus = AABB(-0.95, -1.7, -1.85, 0.8, 2.65, 1.95)
 clear_views = [NodePath("../../Views/Right"), NodePath("../../Views/Main")]
+coverable = [NodePath("../TrashCan/Hotspot"), NodePath("../WorkComputer")]
 solids = [NodePath("../WorkDesk/Top"), NodePath("../WorkMonitor"), NodePath("../WorkTower"), NodePath("../WorkKeyboard"), NodePath("../WorkModem"), NodePath("../Printer")]
 
 [node name="JobSlots" parent="Room" instance=ExtResource("26_jobslots")]

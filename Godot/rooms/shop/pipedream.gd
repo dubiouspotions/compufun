@@ -2,12 +2,13 @@
 class_name Pipedream
 extends Node3D
 ## Win95's 3D Pipes screensaver leaking into the shop: pipes grow out of this node's origin along
-## -Z until they reach a free cell, then turn at random on a grid of free cells: inside
-## [member bounds], outside [member solids], and in front of no hotspot as [member clear_views] see
-## it. They show only while the corruption sign pipedream lets them in ([member stage]); then the
-## higher the day's warp, the more of them shows. One seed always grows the same pipes; a higher warp
-## shows more of them, never others. Each pipe grows only while the camera can't see where it grows
-## next, so the player never sees one move.
+## -Z until they reach a free cell, then turn at random on a grid of free cells, into
+## [member focus] first: inside [member bounds], outside [member solids], and in front of no hotspot
+## as [member clear_views] see it, but for the edges of the [member coverable] ones. They show only
+## while the corruption sign pipedream lets them in ([member stage]); then the higher the day's warp,
+## the more of them shows. One seed always grows the same pipes; a higher warp shows more of them,
+## never others. Each pipe grows only while the camera can't see where it grows next, so the player
+## never sees one move.
 
 const DIRS: Array[Vector3i] = [
 	Vector3i.LEFT, Vector3i.RIGHT, Vector3i.DOWN, Vector3i.UP, Vector3i.FORWARD, Vector3i.BACK,
@@ -48,9 +49,19 @@ var stage: int = 0:
 @export_tool_button("Regrow") var regrow: Callable = _rebuild
 ## The space the pipes may turn in, in metres from this node.
 @export var bounds: AABB = AABB(Vector3(-0.95, -4.0, -2.75), Vector3(1.45, 4.95, 2.85))
+## The part of [member bounds] that the pipes grow into first: until [member focus_share] of its
+## length, a pipe turns into it whenever it can. An empty box has no pull.
+@export var focus: AABB = AABB()
+@export_range(0.0, 1.0, 0.01) var focus_share: float = 0.6
 ## The views whose clicks the pipes keep clear: no pipe passes in front of a hotspot under this
 ## node's parent, as seen from each view's eye (its marker), except on the way out of the origin.
 @export var clear_views: Array[Node3D] = []
+## The hotspots that the pipes may cover in part: of each one's outline, as a clear view sees it,
+## only the middle [member coverable_gap] stays clear, so the player can still see and click it.
+@export var coverable: Array[Hotspot] = []
+## The share, 0 to 1, of a [member coverable] hotspot's outline, in width and in height, that stays
+## clear around its middle.
+@export_range(0.05, 1.0, 0.01) var coverable_gap: float = 0.4
 ## The things that the pipes grow around rather than through, such as the desk top: each one's
 ## meshes, merged into a box.
 @export var solids: Array[Node3D] = []
@@ -238,6 +249,9 @@ func _grow() -> Array[Array]:
 				options.push_front(dirs[i])
 			else:
 				options.push_back(dirs[i])
+			if inside and step < focus_share * segments and focus.has_volume():
+				var into_focus := options.filter(func(dir: Vector3i) -> bool: return focus.has_point(Vector3(here + dir) * cell))
+				options.assign(into_focus + options.filter(func(dir: Vector3i) -> bool: return dir not in into_focus))
 			for dir: Vector3i in options:
 				var next := here + dir
 				var leaving := not inside and dir == Vector3i.FORWARD and next.z * cell >= bounds.position.z
@@ -280,20 +294,27 @@ func _collect_clear() -> void:
 	_clear.clear()
 	_solid_boxes.clear()
 	var hotspots: Array[AABB] = []
+	var gaps: Array[float] = []  # per hotspot: the share of its outline that stays clear
+	for hotspot: Hotspot in coverable:
+		if hotspot == null:
+			push_error("Pipedream %s: a coverable hotspot is empty" % get_path())
 	if get_parent() != null:
 		for area: Node in get_parent().find_children("*", "Area3D", true, false):
 			if area is Hotspot:
 				var size: Vector3 = area.get(&"size")
 				hotspots.append((area as Node3D).global_transform * AABB(-size * 0.5, size))
+				gaps.append(coverable_gap if area in coverable else 1.0)
 	for view: Node3D in clear_views:
 		if view == null:
 			push_error("Pipedream %s: a clear view is empty" % get_path())
 			continue
 		var eye := view.global_transform.affine_inverse()
 		var in_front: Array[Dictionary] = []
-		for hotspot: AABB in hotspots:
-			var seen := _project(eye, hotspot)
+		for h: int in hotspots.size():
+			var seen := _project(eye, hotspots[h])
 			if not seen.is_empty():
+				var rect: Rect2 = seen.rect
+				seen.rect = Rect2(rect.get_center() - rect.size * gaps[h] * 0.5, rect.size * gaps[h])
 				in_front.append(seen)
 		_clear.append({"eye": eye, "hotspots": in_front})
 	for solid: Node3D in solids:
