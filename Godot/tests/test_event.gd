@@ -223,10 +223,13 @@ func _he_rises_where_the_player_looks() -> void:
 	await process_frame
 	check("zooming in lets him pop up", game.visitor_state, GAME.VisitorState.POPPING_UP)
 	check("and builds no relief, which would stall the frame", reliefs.size(), built)
+	var chords := func() -> int: return body.get_children().filter(func(n: Node) -> bool: return n is AudioStreamPlayer3D and (n as AudioStreamPlayer3D).stream != null and (n as AudioStreamPlayer3D).stream.resource_path == "res://win95/sounds/chord.ogg").size()
+	check("before he is up, no Win95 chord", chords.call(), 0)
 	var gaps: Array[Vector3] = [shop.call("_peek_spot", -1), shop.call("_peek_spot", 1)]
 	check("while the view zooms in, he stays down behind the counter", body.global_position.y < gaps[0].y - 0.5, true)
 	await create_timer(float(shop.get("turn_seconds")) + float(shop.get("pop_up_seconds")) + 0.1).timeout
 	var head := body.global_position + Vector3.UP * head_height
+	check("as he jumps up, the Win95 chord plays from him", chords.call(), 1)
 	check("once zoomed in, he is up in a gap and his face in view", [gaps.any(func(gap: Vector3) -> bool: return body.global_position.is_equal_approx(gap)), camera.is_position_in_frustum(head)], [true, true])
 	var relief: MeshInstance3D = body.get_node("Relief")
 	var front := func() -> Texture2D: return (relief.get_surface_override_material(PhotoRelief.Surface.FRONT) as ShaderMaterial).get_shader_parameter("albedo_texture")

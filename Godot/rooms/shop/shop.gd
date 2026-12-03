@@ -118,6 +118,9 @@ const STORAGE: StringName = &"Storage"
 @export var pop_up_shake_seconds: float = 0.7
 @export var pop_up_stay_seconds: float = 1.2
 @export var pop_up_step_seconds: float = 0.6
+## Plays from the customer as they jump up, over their pop-up line: the Win95 chord, its Exclamation
+## and Critical Stop sound.
+@export var pop_up_sound: SoundSet = preload("res://sounds/pop_up_chord.tres")
 ## Scenes that come on screen only once the player zooms in on a computer, such as the screwdriver
 ## beside it: warm_up shows each in the Workview for one frame, so that their shaders compile behind
 ## the loading screen.
@@ -761,6 +764,8 @@ func _pop_up() -> void:
 		_walk_tween.tween_interval(maxf(_camera_seconds - _camera_tween.get_total_elapsed_time(), 0.0))
 	_walk_tween.tween_property(_body, "global_position", top, pop_up_seconds).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_walk_tween.tween_callback(_shake_view.bind(pop_up_shake_metres, pop_up_scare_seconds if scare else pop_up_shake_seconds))
+	if pop_up_sound != null:
+		_walk_tween.tween_callback(pop_up_sound.play_at.bind(_body))
 	# A wobble, not a shift: the body walks whenever it moves across the ground.
 	_walk_tween.tween_method(func(left: float) -> void:
 		_body.rotation.z = deg_to_rad(pop_up_wobble_degrees) * left * sin(left * 40.0), 1.0, 0.0, pop_up_scare_seconds if scare else pop_up_shake_seconds)
