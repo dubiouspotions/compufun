@@ -4,10 +4,11 @@ extends CorruptionSign
 ## comes into or leaves the hand, the cable that goes in or comes out. The sign changes nothing that
 ## stage 0 must undo; it only listens.
 
-## The Win95 sounds; each noise picks one.
+## The Win95 sounds; each noise picks one. Keep them short (ding 0.52 s, chord 1.13 s): players took
+## the tada, Windows 3.1's startup sound, for a computer booting.
 @export var noises: SoundSet
 ## The chance, from 0 to 1, that one action makes a noise.
-@export_range(0.0, 1.0, 0.05) var chance: float = 0.3
+@export_range(0.0, 1.0, 0.05) var chance: float = 0.1
 
 var _shop: Node
 var _heard_hand: Piece
