@@ -385,8 +385,6 @@ func _look_up(job: Job) -> bool:
 	var query := job.problem.symptoms[0]
 	# The screen, not the view marker of the same name.
 	var db: Node = _main.find_children("CompuFunDB", "Control", true, false)[0]
-	if db.get("_print_done"):
-		await _press(KEY_ENTER)  # OK on the last print's "Print complete"
 	for key: Key in [KEY_LEFT, KEY_LEFT]:
 		await _press(key)
 	for i: int in 40:

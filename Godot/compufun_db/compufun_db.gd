@@ -4,16 +4,19 @@ extends Control
 ## SEARCH (the player types words and presses Enter: the symptoms of every Problem that hold them
 ## all), CHECK (the checks of every cause of the symptom picked: the Game.db_search; the player ticks what is true on the computer) and CAUSES
 ## (every Problem with that symptom, by its cause; a ticked check rules out a cause that says no: to
-## it). F prints the selected cause's fix, its steps ending in [member test_step], on the
-## shop's Printer; P prints the checklist. The work computer is slow: a column's entries come in one
-## at a time, each after a seek of the hard drive, whenever what it shows changes. This screen keeps
+## it). A click or Enter on a possible cause opens its fix in the fix box, with [ PRINT ] and
+## [ CLOSE ]. F prints the selected cause's fix, its steps ending in [member test_step], on the shop's
+## Printer, and P prints the checklist; a page prints in the background, its progress in the status
+## line. Once one cause is left or a check is ticked, the status line and [ PRINT FIX ] urge the
+## player to print, until they print or open a fix box. The work computer is slow: a column's entries
+## come in one at a time, each after a seek of the hard drive, whenever what it shows changes. This screen keeps
 ## only its cursor and the typed words. It reads every Problem file, so its text is never a second
 ## copy of the problems.
 ## The first time the player opens it on a day, the work computer boots, the character starts the
 ## program at the DOS prompt and the modem dials up; until then the computer is off. Nothing skips
 ## the start-up; the player can leave meanwhile, and it goes on.
 ## Keys: while SEARCH's field is active, letters type, Backspace erases, and Enter searches, or picks a
-## symptom found for the words as typed; arrows and Tab move; Enter and Space tick a check or print the
+## symptom found for the words as typed; arrows and Tab move; Enter and Space tick a check or open the
 ## cause under the cursor; elsewhere, P and F print, and the go_back keys but Down leave the view, as
 ## the Back button does; Esc always does. The mouse clicks and scrolls; a click on the field activates
 ## it, and a click anywhere else on the screen deactivates it.
@@ -36,10 +39,9 @@ enum Column { SEARCH, CHECKS, CAUSES }
 const HEADERS: Array[String] = ["SEARCH", "CHECK", "CAUSES"]
 ## The most characters that the player can type into SEARCH.
 const SEARCH_LENGTH: int = 40
-## The print box over the middle of the screen: its width and its top row, and its OK button.
-const PRINT_BOX_WIDTH: int = 36
-const PRINT_BOX_TOP: int = 12
-const OK_BUTTON: String = "[ OK ]"
+## The fix box over the middle of the screen: its width, and its buttons, PRINT and CLOSE.
+const FIX_BOX_WIDTH: int = 56
+const BOX_BUTTONS: Array[String] = ["[ PRINT ]", "[ CLOSE ]"]
 ## The group of every CompuFunDB screen, for the F2 menu.
 const GROUP: StringName = &"compufun_db"
 
@@ -139,12 +141,13 @@ var _dos: PackedStringArray = []
 var _shown_day: int = -1
 ## What the bottom bar says instead of the column's name until the next key or click; empty: nothing.
 var _status: String = ""
-## The printer that prints the page named [member _printing], while the print box shows over the
-## screen; null when nothing prints. Once the page is out, [member _print_done] shows "Print complete"
-## until the player presses its OK.
+## The printer while it prints a page from here; null when nothing prints.
 var _printer: Printer
-var _printing: String = ""
-var _print_done: bool = false
+## The cause whose fix box shows; null: none. The box is modal; [member _box_button] has the cursor.
+var _fix_box: Problem
+var _box_button: int = 0
+## The search on which the player printed or opened a fix box: the nudge to print is over for it.
+var _nudge_off: DbSearch
 ## SEARCH's cursor shows, for this half of its blink.
 var _cursor_on: bool = true
 ## The frame of the spinner in the header of a column that the computer is reading in.
@@ -173,7 +176,7 @@ func _ready() -> void:
 	blink.wait_time = cursor_blink_seconds
 	blink.timeout.connect(func() -> void:
 		_cursor_on = not _cursor_on
-		if _typing():
+		if _typing() or _nudging():
 			queue_redraw())
 	add_child(blink)
 	blink.start()
@@ -306,9 +309,13 @@ func _search(query: String) -> void:
 
 
 # The screen lines of a column: [entry index, text], with the entries wrapped to the column's width.
-# A numbered step has its check box at the right of its last line; other entries in front.
 func _lines(column: Column, entries: Array[Dictionary]) -> Array[Array]:
-	var width := _spans[column].y - _spans[column].x + 1
+	return _wrap_entries(entries, _width(column))
+
+
+# The lines of [param entries], wrapped to [param width]: [entry index, text]. A numbered step has its
+# check box at the right of its last line; other entries in front.
+func _wrap_entries(entries: Array[Dictionary], width: int) -> Array[Array]:
 	var lines: Array[Array] = []
 	for i: int in entries.size():
 		var entry := entries[i]
@@ -471,12 +478,14 @@ func _pause(seconds: float) -> void:
 
 func _on_click(button: InputEventMouseButton) -> void:
 	var cell := Vector2i((button.position / CELL).floor())
-	if _print_done:  # the box is modal: only its OK does anything
-		var ok := _ok_cell()
-		if button.button_index == MOUSE_BUTTON_LEFT and cell.y == ok.y and cell.x >= ok.x and cell.x < ok.x + OK_BUTTON.length():
-			_close_print_box()
-		return
 	if _starting or _offline():
+		return
+	if _fix_box != null:  # the box is modal: only its buttons do anything
+		var cells := _box_button_cells()
+		for i: int in cells.size():
+			if button.button_index == MOUSE_BUTTON_LEFT and cell.y == cells[i].y and cell.x >= cells[i].x and cell.x < cells[i].x + BOX_BUTTONS[i].length():
+				_press_box_button(i)
+				break
 		return
 	var column := _column_at(cell.x)
 	var on_field := column == Column.SEARCH and cell.y == FRAME_ROWS[0] + 1
@@ -519,8 +528,7 @@ func _on_click(button: InputEventMouseButton) -> void:
 		return
 	_column = column as Column
 	_select(lines[line][0])
-	if column != Column.CAUSES:  # a click on a cause only picks it; F or the button prints it
-		_act()
+	_act()
 	_column = column as Column  # a click keeps the cursor, red, on what it picked
 	queue_redraw()
 
@@ -528,9 +536,15 @@ func _on_click(button: InputEventMouseButton) -> void:
 func _on_key(key: InputEventKey) -> bool:
 	if _starting or _offline():
 		return false
-	if _print_done:  # the box is modal: Enter, Space or Esc press its OK, other keys do nothing
-		if key.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_ESCAPE]:
-			_close_print_box()
+	if _fix_box != null:  # the box is modal: other keys do nothing
+		match key.keycode:
+			KEY_ESCAPE:
+				_fix_box = null
+			KEY_LEFT, KEY_RIGHT, KEY_TAB:
+				_box_button = 1 - _box_button
+			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+				_press_box_button(_box_button)
+		queue_redraw()
 		return true
 	var typing := _typing()
 	if key.keycode == KEY_ESCAPE or (not typing and key.is_action(&"go_back") and key.keycode != KEY_DOWN):
@@ -680,62 +694,88 @@ func _print_page(page: PackedStringArray) -> void:
 		_status = "Printer not ready"
 		return
 	printer.print_page(page)
-	_status = "Printing on LPT1"
+	_status = ""
 	_printer = printer
-	_printing = page[0].get_slice("  ", 1)  # the heading's title: CHECKLIST or FIX
+	_nudge_off = Game.db_search
 	set_process(true)
 
 
-# Redraws the print box while the page prints; when it is out, the box says so until OK.
+# Redraws the status line while the page prints; says when it is out.
 func _process(_delta: float) -> void:
-	if not is_instance_valid(_printer) or _printer.progress() < 0.0:
-		_printer = null
-		_print_done = true
-		set_process(false)
-	queue_redraw()
-
-
-# Closes "Print complete"; after a fix, clears the search, ready for the next. A checklist leaves it.
-func _close_print_box() -> void:
-	if _printing == "FIX":
-		_type("")
-		_column = Column.SEARCH
-		_field_active = true
-	_printing = ""
-	_print_done = false
-	queue_redraw()
-
-
-# The print box in the middle of the screen: what prints and how far, in a bar of blocks; then that
-# it is done, with an OK button.
-func _paint_printing() -> void:
-	@warning_ignore("integer_division")
-	var left := (COLUMNS - PRINT_BOX_WIDTH) / 2
-	var inner := PRINT_BOX_WIDTH - 4
-	var middle: String
-	var lines: PackedStringArray
-	if _print_done:
-		lines = [" Print complete", " %s printed on LPT1." % _printing]
-		middle = ""
+	if not is_instance_valid(_printer):
+		_status = "Printer not ready"
+	elif _printer.progress() < 0.0:
+		_status = "Printed."
 	else:
-		var done := roundi(_printer.progress() * inner) if _printer != null else inner
-		lines = [" Print", " Printing %s on LPT1..." % _printing]
-		middle = " " + "".rpad(done, "\u2588") + "".rpad(inner - done, "\u2591") + " "  # repeat(0) is an error
-	var rows: PackedStringArray = ["\u2554" + "\u2550".repeat(PRINT_BOX_WIDTH - 2) + "\u2557"]
-	for line: String in lines:
-		rows.append("\u2551" + line.rpad(PRINT_BOX_WIDTH - 2) + "\u2551")
-	rows.append("\u2551" + middle.rpad(PRINT_BOX_WIDTH - 2) + "\u2551")
-	rows.append("\u255a" + "\u2550".repeat(PRINT_BOX_WIDTH - 2) + "\u255d")
-	for i: int in rows.size():
-		_put(left, PRINT_BOX_TOP + i, rows[i], bright_color, bar_color)
-	if _print_done:
-		_put(_ok_cell().x, _ok_cell().y, OK_BUTTON, bar_color, bright_color)
+		queue_redraw()
+		return
+	_printer = null
+	set_process(false)
+	queue_redraw()
 
 
-# The first cell of the print box's OK button.
-func _ok_cell() -> Vector2i:
+# Opens the fix box of the cause under the CAUSES cursor, with the cursor on PRINT.
+func _open_fix_box() -> void:
+	var cause := _selected_cause()
+	if cause == null:
+		_status = "Pick a possible cause"
+		return
+	if _fix_box_lines(cause).size() + 2 > ROWS:
+		push_error("CompuFunDB: the fix of '%s' has more lines than the screen (%d)" % [cause.cause_name(), ROWS])
+	_fix_box = cause
+	_box_button = 0
+	_nudge_off = Game.db_search
+
+
+# Presses button [param index] of the fix box: PRINT prints its fix; both close it.
+func _press_box_button(index: int) -> void:
+	if index == 0:
+		_print_page(_fix_page(_fix_box))
+	_fix_box = null
+	queue_redraw()
+
+
+# The text inside the fix box: the cause, its steps, and a blank row for the buttons.
+func _fix_box_lines(cause: Problem) -> PackedStringArray:
+	var inner := FIX_BOX_WIDTH - 4
+	var lines := _wrap(cause.cause_name(), inner)
+	lines.append("")
+	lines.append_array(_fix_steps(cause, inner))
+	lines.append_array(PackedStringArray(["", ""]))
+	return lines
+
+
+func _fix_box_top() -> int:
 	@warning_ignore("integer_division")
-	return Vector2i((COLUMNS - OK_BUTTON.length()) / 2, PRINT_BOX_TOP + 3)
+	return maxi((ROWS - _fix_box_lines(_fix_box).size() - 2) / 2, 0)
+
+
+# The first cell of each of the fix box's buttons, in the order of BOX_BUTTONS.
+func _box_button_cells() -> Array[Vector2i]:
+	var y := _fix_box_top() + _fix_box_lines(_fix_box).size()
+	var gap := 3
+	@warning_ignore("integer_division")
+	var x := (COLUMNS - BOX_BUTTONS[0].length() - gap - BOX_BUTTONS[1].length()) / 2
+	return [Vector2i(x, y), Vector2i(x + BOX_BUTTONS[0].length() + gap, y)]
+
+
+# The fix box in the middle of the screen, in the bar colour, with the cursor's button reversed.
+func _paint_fix_box() -> void:
+	@warning_ignore("integer_division")
+	var left := (COLUMNS - FIX_BOX_WIDTH) / 2
+	var top := _fix_box_top()
+	var lines := _fix_box_lines(_fix_box)
+	var title := " FIX "
+	@warning_ignore("integer_division")
+	var border := "\u2550".repeat((FIX_BOX_WIDTH - 2 - title.length()) / 2)
+	_put(left, top, ("\u2554" + border + title + border).rpad(FIX_BOX_WIDTH - 1, "\u2550") + "\u2557", bright_color, bar_color)
+	for i: int in lines.size():
+		_put(left, top + 1 + i, "\u2551 " + lines[i].rpad(FIX_BOX_WIDTH - 4) + " \u2551", bright_color, bar_color)
+	_put(left, top + 1 + lines.size(), "\u255a" + "\u2550".repeat(FIX_BOX_WIDTH - 2) + "\u255d", bright_color, bar_color)
+	var cells := _box_button_cells()
+	for i: int in cells.size():
+		var on := i == _box_button
+		_put(cells[i].x, cells[i].y, BOX_BUTTONS[i], bar_color if on else bright_color, bright_color if on else bar_color)
 
 
 # The checklist: the symptom searched for, the checks with their ticks, and the causes still possible.
@@ -757,15 +797,23 @@ func _fix_page(cause: Problem) -> PackedStringArray:
 	var page := _heading("FIX")
 	page.append_array(PackedStringArray(["", "CAUSE"]))
 	page.append_array(_wrap(cause.cause_name(), _width(Column.CAUSES)))
+	page.append("")
+	page.append_array(_fix_steps(cause, _width(Column.CAUSES)))
+	return page
+
+
+# The steps of [param cause]'s fix, wrapped to [param width]: its hardware and software steps, then
+# [member test_step] but after a software-only fix; numbered, each with a check box.
+func _fix_steps(cause: Problem, width: int) -> PackedStringArray:
 	var entries: Array[Dictionary] = []
 	var number := _add_steps(entries, "Hardware", cause.hardware_steps, 1)
 	number = _add_steps(entries, "Software", cause.software_steps, number)
 	if cause.location != Problem.Location.SOFTWARE:
 		_add_steps(entries, "Test", PackedStringArray([test_step]), number)
-	page.append("")
-	for line: Array in _lines(Column.CAUSES, entries):
-		page.append((line[1] as String).strip_edges(false, true))
-	return page
+	var steps := PackedStringArray()
+	for line: Array in _wrap_entries(entries, width):
+		steps.append((line[1] as String).strip_edges(false, true))
+	return steps
 
 
 func _heading(title: String) -> PackedStringArray:
@@ -802,7 +850,7 @@ func _button_x(column: Column, text: String) -> int:
 
 
 # Acts on the entry under the cursor: a symptom found picks it for the search, a check toggles, a
-# cause prints its fix.
+# cause opens its fix box.
 func _act() -> void:
 	var entries := _entries(_column)
 	var index := _selected[_column]
@@ -818,7 +866,7 @@ func _act() -> void:
 		Column.CHECKS:
 			Game.mark_check(entry.text, not entry.check)
 		Column.CAUSES:
-			_print_fix()
+			_open_fix_box()
 	queue_redraw()
 
 
@@ -866,12 +914,28 @@ func _select(index: int) -> void:
 		_scroll[_column] = last - height + 1
 
 
-# Keeps the cursors on entries that exist, and in SEARCH while there is no search.
+# Keeps the cursors on entries that exist, CAUSES' on a possible cause while there is one, and in
+# SEARCH with no fix box while there is no search.
 func _reconcile() -> void:
 	if _picked() == null:
 		_column = Column.SEARCH
+		_fix_box = null
 	for column: int in Column.size():
 		_selected[column] = clampi(_selected[column], 0, maxi(_entries(column as Column).size() - 1, 0))
+	var causes := _entries(Column.CAUSES)
+	var possible := causes.find_custom(func(e: Dictionary) -> bool: return e.pick)
+	if possible >= 0 and not causes[_selected[Column.CAUSES]].pick:
+		_selected[Column.CAUSES] = possible
+
+
+# True while the status line and [ PRINT FIX ] urge the player to print: one cause is left, or a check
+# is ticked, and the player hasn't printed or opened a fix box for this search.
+func _nudging() -> bool:
+	var search := _picked()
+	if search == null or search == _nudge_off or _loading():
+		return false
+	var possible := _all_entries(Column.CAUSES).filter(func(e: Dictionary) -> bool: return e.pick).size()
+	return possible == 1 or (possible > 1 and not search.ticked_checks.is_empty())
 
 
 # True while the letters that the player presses type into SEARCH.
@@ -941,13 +1005,25 @@ func _paint() -> void:
 		_paint_column(column as Column)
 	var count := "%d found " % _hits.size() if filter_search or not _searched.is_empty() else ""
 	var buttons := _buttons()
+	var blink := _nudging() and not _cursor_on
 	for text: String in buttons:
-		_put(_button_x(buttons[text], text), FRAME_ROWS[-1], text, bright_color, bar_color)
-	var status := _status if not _status.is_empty() else ("Searching..." if _searching else ("Reading..." if _loading() else HEADERS[_column]))
-	_bar(28, " %s" % status, count, bar_color)
-	if _printing != "":
-		_paint_printing()
+		var reverse := blink and text == PRINT_FIX_BUTTON
+		_put(_button_x(buttons[text], text), FRAME_ROWS[-1], text, bar_color if reverse else bright_color, bright_color if reverse else bar_color)
+	_bar(28, " %s" % _status_text(), count, bar_color)
+	if _fix_box != null:
+		_paint_fix_box()
 	_put(1, 29, "Type Search  \u2191\u2193 Move  \u2190\u2192 Column  Enter Pick  P Checklist  F Fix  Esc Leave", text_color)
+
+
+# The bottom bar's text: a message, the page that prints, the nudge to print, or what the computer does.
+func _status_text() -> String:
+	if not _status.is_empty():
+		return _status
+	if _printer != null:
+		return "Printing on LPT1... %d%%" % floori(_printer.progress() * 100.0)
+	if _nudging():
+		return "F prints the fix"
+	return "Searching..." if _searching else ("Reading..." if _loading() else HEADERS[_column])
 
 
 # What the player typed, after the SEARCH header: its end, if it is longer than the column.

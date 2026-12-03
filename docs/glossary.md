@@ -42,6 +42,9 @@ bullets or other separators, so that tools can parse every glossary the same way
 **CompuFunDB**: The database on the work computer. The player searches it for a symptom, ticks the checks that are true on the computer, which rules causes out, and prints the fix of the cause they pick. It reads every `Problem` file; `Game` holds the search (`DbSearch`).
 *Avoid:* Company Database, BBS, database.
 
+**Fix box**: The DOS box over the middle of CompuFunDB that shows the fix of one possible cause, its name and numbered repair steps, with `[ PRINT ]` and `[ CLOSE ]`. A click or Enter on the cause opens it.
+*Avoid:* fix dialog, fix popup.
+
 **Printout**: The page that the dot-matrix printer under the work desk (`Printer`) printed last: the checklist of a CompuFunDB search (its checks and the causes still possible), or the fix of one cause. It stays sticking out of the printer until the next print replaces it or the player takes it. The player carries one printout at a time, apart from the hand (`Game.printout`), and can't take another or put it down: only a click on the trash can or the end of the day takes it; its top peeks in at the bottom left of every view, clear of the part in the hand on the right, and a click raises it on the right side of the view, where the player ticks its check boxes as their own notes while they keep playing; a click outside the page lowers it (`ui/carried_printout.tscn`). In the CompuFunDB view it is always raised, right of the screen.
 *Avoid:* print, checklist sheet.
 
