@@ -40,14 +40,18 @@ running computer is connected; CompuFunDB: always):
   then the monitor's NO SIGNAL box.
 - **The room light:** each 3D monitor's `Glow` (a SpotLight3D in `props/crt_monitor.tscn`, 9300 K
   white, no shadow) lights the desk in front of it. `CrtMonitor` sets its energy every frame from
-  the 3D screen's uniforms: it warms up with the picture, goes with the collapse and the lost signal,
-  and is brighter with a computer's picture (`crt_picture`) than with the NO SIGNAL box. It goes
-  dark with the degauss's black (`crt_blank`).
+  the 3D screen's uniforms and the picture's average brightness: it warms up with the picture, goes
+  with the collapse and the lost signal, and goes dark with the degauss's black (`crt_blank`). A
+  picture as bright as `glow_full_brightness` or brighter gives full energy; a darker one dims it in
+  proportion, so the NO SIGNAL box gives about 0.4 of it and a black screen (the work computer
+  while it is off) none. Its `spot_range` stops short of the floor, which the desk would shadow.
 - **The bezel's light:** `ScreenLight`, a small shadowless OmniLight3D just in front of the screen,
   lights the monitor's own bezel and recess, which `Glow` points away from. It follows the tube like
   `Glow`, and takes the picture's average colour and brightness: `CrtMonitor` renders the screen
   buffer's average into a 1 x 1 viewport (`shaders/screen_average.gdshader`) and reads it back
-  every `average_seconds`, because each read waits for the GPU.
+  every `average_seconds`, because each read waits for the GPU. The two lights show and hide
+  together, and `Shop.warm_up` shows every monitor lit, because each mix of light types on a thing
+  compiles its own shader variant (docs/gotchas.md).
 - **Magnetised mask:** while the screen shows a computer, blotches of wrong colour build up at
   `magnetize_per_second` times the day's warp, up to the warp, so Cambion magnetises the screen as
   the week goes on. The Degauss button on the bench screen's right bezel (`Bench.degauss_pressed`)

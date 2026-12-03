@@ -24,8 +24,9 @@ ms each on an M5 Max the first time a page runs (the browser caches them after),
 on day 1's first computer froze for 420 ms there. A light makes its own variant, so warm a thing up
 where the lights that reach it in play reach it. `Shop.warm_up` shows a computer on the counter and
 `warm_up_scenes` (the screwdriver) beside it. A light that turns on later (the ceiling lights in the
-first afternoon, the lamps at dusk) makes new variants for everything that it reaches, so warm_up
-shows the views a second time with every light on. A sign that draws something new later, such as
+first afternoon, the lamps at dusk, a monitor once its computer starts) makes new variants for
+everything that it reaches, so warm_up shows the views again with every monitor lit, and once more
+with every light on. A sign that draws something new later, such as
 posters_bounce's trail, returns copies of it from `CorruptionSign.warm_up_nodes`, placed where the
 lights of play reach them. To find what compiles at a moment, wrap
 `WebGL2RenderingContext.prototype.linkProgram` in the page and log each call. — 2026-12-03
