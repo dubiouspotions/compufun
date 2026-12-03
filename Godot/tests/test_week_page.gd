@@ -17,6 +17,6 @@ func run() -> void:
 			errands += 1
 			check("%s has a heading" % errand.code, page.contains("### %s %s" % [errand.code, errand.customer.spoken_name()]), true)
 	check("one heading per errand", page.count("\n### "), errands)
-	check("the skater's brief and problem", [page.contains("the calculator answers 666"), page.contains("**Problem:** Dust Overheat. Post-it: \"Windows starts and turns off\"")], [true, true])
+	check("the skater's brief and problem", [page.contains("its calculator answers 666"), page.contains("**Problem:** Dust Overheat. Post-it: \"Windows starts and turns off\"")], [true, true])
 	check("a conversation as text", page.contains("<details><summary>Drop-off: ") and page.contains("(neutral) Yo! What's up! Is this the computer repair shop?"), true)
 	check("each missing link under its errand", page.count("\n- ") >= missing.size(), true)

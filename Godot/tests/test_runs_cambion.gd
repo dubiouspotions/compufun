@@ -2,7 +2,7 @@ extends "res://tests/test.gd"
 ## Game.runs_cambion reads the flag <customer>_runs_cambion, and clearing the flag uninstalls Cambion.
 ## Day 1 installs it in the skater bro's computer and starts the corruption sign calc_666: there the
 ## Calculator answers every sum with 666. Day 2 installs it in the young entrepreneur's computer,
-## which adds up, as the sign targets the skater bro only.
+## which answers 666 too; a computer without Cambion adds up.
 
 
 func run() -> void:
@@ -32,11 +32,13 @@ func run() -> void:
 	check("day 2 installs Cambion in the young entrepreneur's computer, with calc_666 still on",
 			[game.runs_cambion(entrepreneur), game.flag(game.sign_flag(&"calc_666"))], [true, 1])
 	calculator.set("_job", Job.new(entrepreneur, null, 0, 0))
-	check("his Cambion computer adds up", _sum(calculator), "2")
+	check("his Cambion computer answers 666 too", _sum(calculator), "666")
+	calculator.set("_job", Job.new(accountant, null, 0, 0))
+	check("a computer without Cambion adds up", [game.runs_cambion(accountant), _sum(calculator)], [false, "2"])
 	calculator.set("_job", Job.new(skater, null, 0, 0))
 	check("the skater bro's still answers 666", _sum(calculator), "666")
 	game.set_flag(game.sign_flag(&"calc_666"), 0)
-	check("the sign taken back, his adds up too", _sum(calculator), "2")
+	check("the sign taken back, his adds up", _sum(calculator), "2")
 	sign.queue_free()
 	calculator.queue_free()
 	await process_frame

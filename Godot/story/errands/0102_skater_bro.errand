@@ -1,7 +1,7 @@
 customer: skater_bro
 problem: dust_overheat
 brief:
-	His computer runs Cambion: the calculator answers 666 to every sum (the Calc666 bug, secret). Nothing points the player there; they find it by chance.
+	His computer runs Cambion: like every Cambion computer's, its calculator answers 666 to every sum (the Calc666 bug, secret). Nothing points the player there; they find it by chance.
 
 == drop-off
 (neutral) Yo! What's up! Is this the computer repair shop?
