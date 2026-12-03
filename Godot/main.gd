@@ -134,7 +134,11 @@ func _fit_world() -> void:
 
 func _follow_camera() -> void:
 	_dialogue.position.x = _shop.turn_from_main() * _dialogue.size.x
-	_calling.point_to(_shop.customer_direction(), _nav.button_rects())
+	var marker := _shop.view_marker(Game.view)
+	if marker != null and marker.screen != ViewMarker.Screen.NONE:
+		_calling.dock_bottom(_nav.button_rects())
+	else:
+		_calling.point_to(_shop.customer_direction(), _nav.button_rects())
 	var scale := _world.size / Vector2(_world_buffer.size)
 	var post_it := _shop.pinned_post_it()
 	var paper := _shop.post_it_rect(post_it) if post_it != null else Rect2()

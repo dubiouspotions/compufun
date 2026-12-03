@@ -263,7 +263,7 @@ bullets or other separators, so that tools can parse every glossary the same way
 **Conversation**: One exchange with a customer: the lines they say, one at a time, and the player's choices. It is a section of an errand's story file; `Game` plays the errand's first one whose trigger and condition match.
 *Avoid:* dialog, dialogue tree, script.
 
-**Call-out**: A line that a customer says outside the dialogue box, in the call-out box at the edge of the screen that points at them (`ui/customer_calling.tscn`): while they wait and the player looks elsewhere, as they leave (`[leaving]`), and while a look has turned the player away. What they call out while they wait is in `story/callouts/` (`Game.call_outs_of`).
+**Call-out**: A line that a customer says outside the dialogue box, in the call-out box at the edge of the screen that points at them, or along the bottom edge in a view whose middle is a monitor (`ui/customer_calling.tscn`): while they wait and the player looks elsewhere, as they leave (`[leaving]`), and while a look has turned the player away. What they call out while they wait is in `story/callouts/` (`Game.call_outs_of`).
 *Avoid:* bark, shout, speech bubble.
 
 **Look**: A turn of the player's view that a customer's line asks for before it is said: left to the Left View, right to the Right View or ahead to the Main View (`DialogueLine.look`, `[look left]` in a story file). While a look has turned the player away from the customer, the conversation's lines show in the call-out box.

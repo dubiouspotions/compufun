@@ -23,8 +23,9 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("box")
 script = ExtResource("script")
 
-[node name="Text" type="VBoxContainer" parent="."]
+[node name="Text" type="BoxContainer" parent="."]
 layout_mode = 2
+vertical = true
 mouse_filter = 2
 theme_override_constants/separation = 6
 

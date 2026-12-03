@@ -32,6 +32,12 @@ signal line_read(line: DialogueLine)
 @export var margin: float = 48.0
 ## The size of the arrow that points at the customer, in pixels.
 @export var arrow_size: float = 20.0
+## The gap between the box docked at the bottom ([method dock_bottom]) and the screen's edge, and
+## between it and the rects that it moves past, in pixels.
+@export var dock_margin: float = 4.0
+## The padding above and below the text while the box is docked, in pixels: low enough that the box
+## fits under the Screen View's screen.
+@export var dock_padding: float = 12.0
 
 var _customer: Customer
 var _conversation: Conversation
@@ -48,9 +54,14 @@ var _said: DialogueLine
 var _shown: float = 0.0
 var _quiet: float = 0.0
 var _voice_seconds: float = 0.0
+# The box's own copy of its panel style, whose padding shrinks while it is docked.
+var _style: StyleBox
+# The padding above and below the text that the scene gives the box.
+var _padding: Vector2
 ## The side of the box that the arrow sticks out of: a unit vector, or zero for no arrow.
 var _side: Vector2 = Vector2.ZERO
 
+@onready var _rows: BoxContainer = $Text
 @onready var _name: Label = %Name
 @onready var _label: TypedLabel = %Line
 @onready var _voice: VoicePlayer = %Voice
@@ -58,6 +69,9 @@ var _side: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
+	_style = get_theme_stylebox(&"panel").duplicate()
+	add_theme_stylebox_override(&"panel", _style)
+	_padding = Vector2(_style.content_margin_top, _style.content_margin_bottom)
 	_timer.timeout.connect(_on_timer)
 	gui_input.connect(_on_click)
 	stop()
@@ -184,6 +198,7 @@ func _end_line() -> void:
 ## [param direction] is Shop.customer_direction(); zero puts the box at the top, without an arrow.
 ## The box moves in from the edge past each of [param avoid], with its arrow clear of them too.
 func point_to(direction: Vector2, avoid: Array[Rect2] = []) -> void:
+	_stack(true)
 	var screen := get_viewport_rect().size
 	var side := Vector2.ZERO
 	if direction != Vector2.ZERO:
@@ -209,6 +224,34 @@ func point_to(direction: Vector2, avoid: Array[Rect2] = []) -> void:
 		else:
 			at.y = maxf(at.y, rect.end.y + reach)
 	position = at.round()
+	_point(side)
+
+
+## Docks the box at the bottom edge of the screen, without an arrow, the name and the line in one
+## row: for a view whose middle is a monitor. It starts centred and moves right past each of
+## [param avoid] that it would cover, but stays on the screen.
+func dock_bottom(avoid: Array[Rect2] = []) -> void:
+	_stack(false)
+	var screen := get_viewport_rect().size
+	var at := Vector2((screen.x - size.x) * 0.5, screen.y - size.y - dock_margin)
+	for rect: Rect2 in avoid:
+		if Rect2(at, size).grow(dock_margin).intersects(rect):
+			at.x = maxf(at.x, rect.end.x + dock_margin)
+	at.x = maxf(dock_margin, minf(at.x, screen.x - size.x - dock_margin))
+	position = at.round()
+	_point(Vector2.ZERO)
+
+
+# The name above the line, or beside it.
+func _stack(vertical: bool) -> void:
+	if _rows.vertical != vertical:
+		_rows.vertical = vertical
+		_style.content_margin_top = _padding.x if vertical else dock_padding
+		_style.content_margin_bottom = _padding.y if vertical else dock_padding
+		reset_size()  # a container grows to fit, but never shrinks on its own
+
+
+func _point(side: Vector2) -> void:
 	if side != _side:
 		_side = side
 		queue_redraw()
