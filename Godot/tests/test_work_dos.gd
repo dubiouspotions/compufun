@@ -1,7 +1,8 @@
 extends "res://tests/test.gd"
-## Ctrl+C in CompuFunDB drops to DOS on the work computer's drive; DIR, CD and TYPE walk it, CFDB
-## brings the database back as it was, without a new start-up. CT runs CompuTrack: a song plays from
-## the work modem's speaker, the pattern view follows its position, and Esc goes back to DOS.
+## The start-up echoes AUTOEXEC.BAT. Ctrl+C or Esc in CompuFunDB drops to DOS on the work computer's
+## drive; DIR, CD and TYPE walk it, and CFDB brings the database back as it was, without a new
+## start-up. CT runs CompuTrack: a song plays from the work modem's speaker, the pattern view follows
+## its position, and Esc goes back to DOS.
 
 ## CompuFunDB.Mode, which a test can't name: CompuFunDB names the Game autoload.
 const DATABASE: int = 0
@@ -18,6 +19,8 @@ func run() -> void:
 	db.set("hdd_seek", null)
 	root.add_child(db)
 	await process_frame
+	var boot: PackedStringArray = db.call("_autoexec_lines")
+	check("the start-up echoes AUTOEXEC.BAT: CompuTrack's folder and the boss's note", [boot.has("PATH C:\\DOS;C:\\CFDB;C:\\TRACKER"), boot.has("REM CT IS MINE. NO MODS DURING OPENING HOURS! -BOSS")], [true, true])
 	db.set("_column", 0)
 	db.call("_type", "sound")
 	_ctrl_c(db)
@@ -25,8 +28,11 @@ func run() -> void:
 
 	var dir := _command(db, "DIR")
 	check("DIR lists the work drive", ["CFDB         <DIR>", "TRACKER      <DIR>", "AUTOEXEC BAT", "CONFIG   SYS"].all(func(s: String) -> bool: return dir.contains(s)), true)
-	check("TYPE shows AUTOEXEC.BAT's PATH", _command(db, "TYPE AUTOEXEC.BAT").contains("PATH C:\\DOS;C:\\CFDB"), true)
-	check("CT isn't on the PATH", _command(db, "CT").contains("Bad command or file name"), true)
+	check("TYPE shows AUTOEXEC.BAT's PATH", _command(db, "TYPE AUTOEXEC.BAT").contains("PATH C:\\DOS;C:\\CFDB;C:\\TRACKER"), true)
+	_command(db, "CT")
+	check("CT is on the PATH, so it runs from C:\\", db.get("_mode"), PROGRAM)
+	_press(db, KEY_ESCAPE)
+	check("and Esc leaves it for DOS", db.get("_mode"), DOS)
 	check("a DOS program is too big", _command(db, "EDIT").contains("Program too big to fit in memory"), true)
 	_command(db, "CD TRACKER")
 	dir = _command(db, "DIR")
@@ -38,6 +44,9 @@ func run() -> void:
 	check("CFDB, found on the PATH, brings the database back as it was", [db.get("_mode"), db.get("_typed"), db.get("_starting"), game.db_day], [DATABASE, "sound", false, 1])
 	_ctrl_c(db)
 	check("Ctrl+C again keeps DOS's folder", _screen(db).ends_with("^C\n\nC:\\TRACKER>_") or _screen(db).ends_with("^C\n\nC:\\TRACKER>"), true)
+	_command(db, "CFDB")
+	_press(db, KEY_ESCAPE)
+	check("Esc exits the database to DOS, saying how to start it again", [db.get("_mode"), _screen(db).contains("Type CFDB to start it again.")], [DOS, true])
 
 	_command(db, "CD \\")
 	_command(db, "C:\\TRACKER\\CT.EXE")

@@ -98,12 +98,12 @@ modified = "Tuesday, May 31, 1994 6:22:00 AM"
 [sub_resource type="Resource" id="autoexec"]
 script = ExtResource("file")
 name = "AUTOEXEC.BAT"
-contents = "@ECHO OFF
-PROMPT $P$G
-PATH C:\\DOS;C:\\CFDB
+contents = "PROMPT $P$G
+PATH C:\\DOS;C:\\CFDB;C:\\TRACKER
 SET TEMP=C:\\DOS
 LH C:\\DOS\\MOUSE.COM
 C:\\DOS\\SMARTDRV.EXE
+REM CT IS MINE. NO MODS DURING OPENING HOURS! -BOSS
 "
 modified = "Monday, September 4, 1995 3:30:00 PM"
 

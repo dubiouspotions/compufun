@@ -13,15 +13,15 @@ extends Control
 ## only its cursor and the typed words. It reads every Problem file, so its text is never a second
 ## copy of the problems.
 ## The first time the player opens it on a day, the work computer boots, the character starts the
-## program at the DOS prompt and the modem dials up; until then the computer is off. Nothing skips
+## program at the DOS prompt after AUTOEXEC.BAT, and the modem dials up; until then the computer is off. Nothing skips
 ## the start-up; the player can leave meanwhile, and it goes on.
-## Ctrl+C drops to the DOS prompt (DosScreen) on the work computer's [member drive]; CFDB there
+## Ctrl+C, or Esc, drops to the DOS prompt (DosScreen) on the work computer's [member drive]; CFDB there
 ## brings the database back as it was, and a program file whose [code]program[/code] is CompuTrack's
 ## scene runs it on this screen. A new day starts in the database again.
 ## Keys: while SEARCH's field is active, letters type, Backspace erases, and Enter searches, or picks a
 ## symptom found for the words as typed; arrows and Tab move; Enter and Space tick a check or open the
 ## cause under the cursor; elsewhere, P and F print, and the go_back keys but Down leave the view, as
-## the Back button does; Esc always does. The mouse clicks and scrolls; a click on the field activates
+## the Back button does; Esc exits to DOS instead. The mouse clicks and scrolls; a click on the field activates
 ## it, and a click anywhere else on the screen deactivates it.
 
 const PROBLEMS_DIR: String = "res://problems/"
@@ -92,6 +92,8 @@ const GROUP: StringName = &"compufun_db"
 @export var boot_scene: PackedScene = preload("res://compufun_db/work_pc_boot.tscn")
 ## What the character types at the DOS prompt to start the program.
 @export var command: String = "CFDB"
+## What the program prints at the DOS prompt when Esc exits it; %s is [member command].
+@export_multiline var exit_lines: PackedStringArray = ["Thank you for using CompuFunDB.", "Type %s to start it again."]
 ## The program's banner, then what the modem says before the dial-up and after it.
 @export_multiline var banner_lines: PackedStringArray = [
 	"CompuFunDB 1.0   Copyright (C) 1988 CompuFun Inc.", "", "Initializing modem...", "ATZ", "OK", "ATDT 555-0196"]
@@ -437,6 +439,10 @@ func _start_up() -> void:
 		await get_tree().process_frame
 	if is_instance_valid(boot):
 		boot.queue_free()
+	for line: String in _autoexec_lines():
+		await _pause(start_line_seconds)
+		_dos.append("C:\\>" + line)
+		queue_redraw()
 	_dos.append("C:\\>")
 	for letter: String in command:
 		await _pause(randf_range(key_seconds.x, key_seconds.y) * 2.0)
@@ -570,7 +576,10 @@ func _on_key(key: InputEventKey) -> bool:
 		queue_redraw()
 		return true
 	var typing := _typing()
-	if key.keycode == KEY_ESCAPE or (not typing and key.is_action(&"go_back") and key.keycode != KEY_DOWN):
+	if key.keycode == KEY_ESCAPE:
+		_to_dos("\n".join(Array(exit_lines).map(func(line: String) -> String: return line % command if "%s" in line else line)) + "\n")
+		return true
+	if not typing and key.is_action(&"go_back") and key.keycode != KEY_DOWN:
 		return false  # main.gd goes back, as the Back button does
 	_status = ""
 	match key.keycode:
@@ -1042,7 +1051,7 @@ func _paint() -> void:
 	_bar(28, " %s" % _status_text(), count, bar_color)
 	if _fix_box != null:
 		_paint_fix_box()
-	_put(1, 29, "Type Search  \u2191\u2193 Move  \u2190\u2192 Column  Enter Pick  P Checklist  F Fix  Esc Leave", text_color)
+	_put(1, 29, "Type Search  \u2191\u2193 Move  \u2190\u2192 Column  Enter Pick  P Checklist  F Fix  Esc Exit", text_color)
 
 
 # The bottom bar's text: a message, the page that prints, the nudge to print, or what the computer does.
@@ -1120,12 +1129,28 @@ func _put(x: int, y: int, text: String, fg: Color, bg: Color = background) -> vo
 
 # Ctrl+C: the database stops with ^C at the DOS prompt, in the folder that DOS was last in.
 func _break_to_dos() -> void:
+	_to_dos("^C\n")
+
+
+# Leaves the database for the DOS prompt, which shows [param text] first.
+func _to_dos(text: String) -> void:
 	if _dos_screen == null:
 		_dos_screen = DosScreen.new(_work_drive())
 		_dos_screen.shell.launch = _launch
-	_dos_screen.print_text("^C\n")
+	_dos_screen.print_text(text)
 	_mode = Mode.DOS
 	queue_redraw()
+
+
+# The lines of the work drive's AUTOEXEC.BAT that DOS echoes as it boots: all but those that start with @.
+func _autoexec_lines() -> PackedStringArray:
+	var lines := PackedStringArray()
+	for file: Win95File in (drive.children if drive != null else []):
+		if file.name.to_upper() == "AUTOEXEC.BAT":
+			for line: String in file.contents.split("\n", false):
+				if not line.strip_edges().begins_with("@"):
+					lines.append(line.strip_edges())
+	return lines
 
 
 # Runs [param file], which the DOS prompt found for a command: CFDB brings the database back, a
