@@ -1,9 +1,9 @@
 extends "res://tests/test.gd"
 ## Repairs Hardware Puzzle (Hat Guy, day 5) through the Game API: his pieces lie on the wrong places,
-## the CPU is missing, the computer won't start. No piece blocks another: each lifts straight into its
-## own place, also under a piece that lies there and the fan before the CPU, until only the CPU's place
-## shows its ghost; a new CPU from the storage fixes it. Also a snapshot, a restore, and the open
-## case's models and ghosts.
+## the CPU is missing, the computer won't start. Each piece lifts straight into its own place, in any
+## order, also under a piece that lies there; only the fan won't go in over the empty CPU socket: it
+## rattles, and a ghost CPU shows in the socket and fades. A new CPU from the storage, then the fan,
+## fix it. Also a snapshot, a restore, and the open case's models and ghosts.
 
 func run() -> void:
 	var puzzle: Problem = load("res://problems/hardware_puzzle.tres")
@@ -57,13 +57,30 @@ func run() -> void:
 	check("a click on a piece lying where the hand's can't go shakes the hand", [refused[0], game.hand.part], [1, drive])
 	check("the drive goes in under the RAM that lies in its bay", [game.put_part(job), job.piece(drive) != null, job.misplaced.has(drive)], [true, true, true])
 	check("and the RAM rests on top of it", _lying_rest(case, drive) == _shown(case, drive), true)
-	check("the fan lifts off RAM slot 2 and goes in before the missing CPU", [game.take_misplaced(job, Part.named(&"ram_2")), game.put_part(job, fan)], [true, true])
+	var put_refusals: Array = []
+	game.put_refused.connect(func(refused_job: Job, place: Part) -> void: put_refusals.append([refused_job, place]))
+	check("the fan lifts off RAM slot 2", [game.take_misplaced(job, Part.named(&"ram_2")), game.can_put(job, fan), game.needs_under(job, fan)], [true, false, true])
+	await process_frame
+	var fan_spot: Hotspot = case.get(&"_places").get_node("fan/Hotspot")
+	check("its place takes the click, and shows no ghost to put it in", [fan_spot.input_ray_pickable, _ghosts(case)["fan"]], [true, "empty"])
+	fan_spot.clicked.emit(fan_spot)
+	check("but won't take the fan over the empty CPU socket", [put_refusals, game.hand.part, job.piece(fan)], [[[job, fan]], fan, null])
+	var missing: Node3D = case.get(&"_missing")
+	var ghost_mesh: MeshInstance3D = missing.find_children("*", "MeshInstance3D", true, false)[0] if missing != null else null
+	check("a ghost CPU shows in the socket", [missing != null and missing.get_parent().name == &"cpu", missing.scene_file_path if missing != null else "", ghost_mesh.material_override == case.get(&"_ghost_missing") if ghost_mesh != null else false], [true, cpu.model.resource_path, true])
+	var shown_for: Vector2 = case.get(&"missing_seconds")
+	await create_timer(shown_for.x + shown_for.y / 2.0).timeout
+	var alpha: float = (case.get(&"_ghost_missing") as StandardMaterial3D).albedo_color.a
+	check("and fades", alpha > 0.0 and alpha < (case.get(&"missing_color") as Color).a, true)
+	await create_timer(shown_for.y / 2.0 + 0.1).timeout
+	check("then it's gone", is_instance_valid(missing), false)
+	check("the fan waits on the mat", game.put_on_mat(job), true)
 
 	var saved: Dictionary = game.snapshot()
 	check("the snapshot names the misplaced pieces, also one on a filled place", saved["jobs"][0]["misplaced"], {"ram_1": "gpu", "gpu": "ram", "hard_drive": "ram"})
 	check("restore", game.restore(saved), "")
 	job = game.jobs[0]
-	check("restored where they lie", [job.misplaced_data(), job.piece(drive) != null, job.piece(fan) != null], [{"ram_1": "gpu", "gpu": "ram", "hard_drive": "ram"}, true, true])
+	check("restored where they lie", [job.misplaced_data(), job.piece(drive) != null, job.mat.map(func(piece: Piece) -> Part: return piece.part)], [{"ram_1": "gpu", "gpu": "ram", "hard_drive": "ram"}, true, [fan]])
 	var wrong: Dictionary = saved.duplicate(true)
 	wrong["jobs"][0]["misplaced"] = {"ram_1": "ram"}
 	check("a piece on its own kind of place: refused", game.restore(wrong).contains("can't lie misplaced on ram_1"), true)
@@ -78,9 +95,10 @@ func run() -> void:
 	check("a click on the RAM that lies in its slot puts it in under that", [game.hand, job.piece(gpu) != null], [null, true])
 	check("the last RAM lifts into the other slot", [game.take_misplaced(job, gpu), game.put_part(job)], [true, true])
 	var empty := Part.every().filter(func(place: Part) -> bool: return job.piece(place) == null)
-	check("nothing lies misplaced; only the CPU's place is empty", [job.misplaced.is_empty(), empty], [true, [cpu]])
-	check("and only it shows its ghost", _ghosts(case), {"cpu": "empty"})
-	check("a new CPU from the storage goes in under the fan", [game.take_new_part(cpu), game.put_part(job, cpu)], [true, true])
+	check("nothing lies misplaced; only the CPU's and the fan's places are empty", [job.misplaced.is_empty(), empty], [true, [cpu, fan]])
+	check("and only they show their ghosts", _ghosts(case), {"cpu": "empty", "fan": "empty"})
+	check("a new CPU from the storage goes in", [game.take_new_part(cpu), game.put_part(job, cpu)], [true, true])
+	check("then the fan from the mat, on top of it", [game.take_from_mat(job, 0), game.put_part(job, fan), put_refusals.size()], [true, true, 1])
 	check("every place filled, nothing misplaced", [job.places.size(), job.misplaced.is_empty()], [7, true])
 	check("open: not fixed", job.hardware_fixed, false)
 	game.open_case(job, false)

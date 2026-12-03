@@ -5,7 +5,8 @@ extends Node3D
 ## where a click puts it back on. It draws the job from Game on every change and acts through Game.
 ## What the player can use now has a thin pulsing outline, and a screw or an empty screw hole that
 ## can turn a beating ring; where the piece in the hand or a screw can go shows a see-through ghost of
-## it, and every other empty place a faint one of what belongs there; the screwdriver hovers over a
+## it, and every other empty place a faint one of what belongs there; a piece that won't go in because
+## the part under it is missing shows a fading ghost of that part. The screwdriver hovers over a
 ## screw. An empty screw hole in the closed panel shows dark.
 ## What lies in the way (Job.blocker), such as a hamster, lies on top of the part that it sits on; a
 ## misplaced piece (Job.misplaced) lies askew on its wrong place, on top of the place's own piece once
@@ -23,6 +24,12 @@ const PULSE_RING: Shader = preload("res://shaders/pulse_ring.gdshader")
 ## The colour of the faint ghost in each empty place that the hand's piece can't go into now, which
 ## shows through what lies on it; its alpha is how much of it shows.
 @export var empty_color: Color = Color(1.0, 1.0, 1.0, 0.25)
+## When a piece won't go in because the part under it is missing (Game.put_refused), a ghost of that
+## part shows in its place in this colour, then fades out: shown for missing_seconds.x, fading for .y.
+@export var missing_color: Color = Color(1.0, 0.84, 0.35, 0.9)
+@export var missing_seconds: Vector2 = Vector2(0.6, 1.2)
+## Plays when a piece won't go in because the part under it is missing.
+@export var refused_sound: SoundSet = preload("res://sounds/part_rattle.tres")
 ## Its broken_hover_color outlines a broken piece under the mouse.
 @export var outline: ClickableOutline = preload("res://rooms/clickable_outline.tres")
 ## How far the outline stands out from a mesh, in metres.
@@ -99,6 +106,9 @@ var _outline_broken_hover: StandardMaterial3D
 var _ghost: StandardMaterial3D
 var _ghost_hover: StandardMaterial3D
 var _ghost_empty: StandardMaterial3D
+var _ghost_missing: StandardMaterial3D
+var _missing: Node3D  # the ghost of the missing part under a refused piece, while it shows
+var _missing_fade: Tween
 var _outlined: Array[MeshInstance3D] = []
 var _ghosts: Array[Node3D] = []
 var _hovered: Hotspot
@@ -139,7 +149,11 @@ func _ready() -> void:
 	_ghost_hover = Hotspot.ghost_material(hover_color)
 	_ghost_empty = Hotspot.ghost_material(empty_color)
 	_ghost_empty.albedo_color = empty_color
-	_ghost_empty.no_depth_test = true  # shows through the fan that went in before the missing CPU
+	_ghost_empty.no_depth_test = true  # shows through what lies on the place
+	_ghost_missing = Hotspot.ghost_material(missing_color)
+	_ghost_missing.no_depth_test = true
+	_ghost_missing.render_priority = 1  # over the faint ghosts in the same places
+	Game.put_refused.connect(_on_put_refused)
 	_screw_ring = ShaderMaterial.new()
 	_screw_ring.shader = PULSE_RING
 	_screw_ring.set_shader_parameter(&"color", usable_color)
@@ -227,7 +241,7 @@ func _sync() -> void:
 			_fit_hotspot(part, shown if piece.part.poses_as != null else null)
 		elif piece == null:
 			_fit_hotspot(part, null)
-		(place.get_node("Hotspot") as Hotspot).set_enabled(active and (Game.can_take(job, part, true) or Game.can_put(job, part)))
+		(place.get_node("Hotspot") as Hotspot).set_enabled(active and (Game.can_take(job, part, true) or Game.can_put(job, part) or Game.needs_under(job, part)))
 	_sync_lying()
 	if job.case_open and not _was_open and active:
 		_drop()
@@ -590,7 +604,7 @@ func _sync_highlights() -> void:
 		if job.piece(part) != null:
 			if usable and Game.hand == null:  # with a full hand a click only shakes it
 				_highlight(_shown.get(part.id()), hotspot, job.piece(part).broken)
-		elif usable and Game.hand != null:
+		elif usable and Game.can_put(job, part):
 			var lying: Array = _lying.get(job.misplaced.get(part), [])
 			var hovered: bool = _hovered == hotspot or (not lying.is_empty() and _hovered == lying[1])
 			_add_ghost(part.piece_part().model, place, _ghost_hover if hovered else _ghost)  # the hardware that belongs there, whatever the hand holds
@@ -645,15 +659,40 @@ func _highlight(node: Node3D, hotspot: Hotspot, broken: bool = false) -> void:
 
 
 func _add_ghost(model: PackedScene, where: Node3D, material: Material) -> void:
+	var ghost := _make_ghost(model, where, material)
+	if ghost != null:
+		_ghosts.append(ghost)
+
+
+func _make_ghost(model: PackedScene, where: Node3D, material: Material) -> Node3D:
 	if model == null or where == null:
-		return
+		return null
 	var ghost := model.instantiate() as Node3D
 	for mesh: MeshInstance3D in ghost.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = material
 	for smoke: CPUParticles3D in ghost.find_children("*", "CPUParticles3D", true, false):
 		smoke.emitting = false
 	where.add_child(ghost)
-	_ghosts.append(ghost)
+	return ghost
+
+
+# The piece in the hand won't go into [param place]: a rattle, and a ghost of the missing part under it that fades.
+func _on_put_refused(refused_job: Job, place: Part) -> void:
+	if refused_job != job or not active:
+		return
+	refused_sound.play_at(self)
+	if _missing_fade != null:
+		_missing_fade.kill()
+	if is_instance_valid(_missing):
+		_missing.queue_free()
+	_missing = _make_ghost(place.sits_on.piece_part().model, _place(place.sits_on), _ghost_missing)
+	if _missing == null:
+		return
+	_ghost_missing.albedo_color = missing_color
+	_missing_fade = create_tween()
+	_missing_fade.tween_interval(missing_seconds.x)
+	_missing_fade.tween_property(_ghost_missing, "albedo_color:a", 0.0, missing_seconds.y)
+	_missing_fade.tween_callback(_missing.queue_free)
 
 
 # Follows the mouse over [param hotspot]; [param screw] is its panel screw index, or -1.

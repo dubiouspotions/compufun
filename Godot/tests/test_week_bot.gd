@@ -54,7 +54,7 @@ const KNOWN_GAME_METHODS: Array[String] = [
 	"offered", "reply_to", "choose", "go_on", "matching_conversation", "call_outs_of", "waiting_event", "coming", "go_to_view",
 	# the repair
 	"focus_job", "job_beside", "lay_down", "can_stand_up", "stand_up", "open_case", "turn_screw", "can_turn",
-	"can_take", "take_part", "can_put", "put_part", "take_new_part", "can_take_blocker", "take_blocker", "can_take_misplaced", "take_misplaced", "put_on_mat", "take_from_mat",
+	"can_take", "take_part", "can_put", "needs_under", "put_part", "take_new_part", "can_take_blocker", "take_blocker", "can_take_misplaced", "take_misplaced", "put_on_mat", "take_from_mat",
 	"can_return_part", "return_part", "trash_part", "connect_cable", "set_powered",
 	"can_power_on", "alarms", "setup_for", "running_setup", "has_floppy", "can_eject", "eject_floppy", "can_insert_floppy", "insert_floppy", "toggle_cd_tray", "set_software_fixed", "set_tested",
 	# CompuFunDB and the printout
@@ -464,18 +464,18 @@ func _turn_screws(job: Job, out: bool) -> void:
 			_fail("screw %d won't turn %s" % [i, "out" if out else "in"])
 
 
-# Lifts each misplaced piece straight into its own place, then puts a new piece from the storage in
-# the place that stays empty: the hardware puzzle's loop.
+# Puts a new piece from the storage in the missing part's place, under what lies there, then lifts
+# each misplaced piece straight into its own place: the hardware puzzle's loop, as its fix prints it.
 func _rearrange(job: Job) -> void:
-	for place: Part in job.misplaced.keys():
-		if not (game.take_misplaced(job, place) and game.put_part(job)):
-			_fail("the %s misplaced on %s won't go in its own place" % [game.hand.part.id() if game.hand != null else job.misplaced[place].part.id(), place.id()])
-			return
 	for place: Part in Part.every():
 		if job.piece(place) == null and place.piece_part() == job.problem.missing_part:
 			if not (game.take_new_part(place.piece_part()) and game.put_part(job, place)):
 				_fail("a new %s for the missing one won't go in" % place.piece_part().id())
 				return
+	for place: Part in job.misplaced.keys():
+		if not (game.take_misplaced(job, place) and game.put_part(job)):
+			_fail("the %s misplaced on %s won't go in its own place" % [game.hand.part.id() if game.hand != null else job.misplaced[place].part.id(), place.id()])
+			return
 
 
 # Takes the pieces that sit on [param place] out onto the mat, the broken piece into the trash, a

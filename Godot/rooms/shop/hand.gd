@@ -11,7 +11,8 @@ extends Node3D
 ## hand. A click on the part that doesn't drag reaches the room behind it.
 ##
 ## When the player tries to take another piece (Game.hand_refused), the part shakes sideways: the hand
-## must be emptied first.
+## must be emptied first. It shakes too when the part won't go in because the part under its place is
+## missing (Game.put_refused).
 
 ## Where the part is held on screen: x from -1 (left edge) to 1 (right edge), y from -1 (bottom) to
 ## 1 (top).
@@ -73,6 +74,7 @@ func _ready() -> void:
 		return
 	Game.changed.connect(_sync)
 	Game.hand_refused.connect(shake)
+	Game.put_refused.connect(shake.unbind(2))
 	_sync()
 
 

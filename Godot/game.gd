@@ -11,6 +11,10 @@ signal printout_refused
 ## Emitted when the player tries to take a piece that would come into an empty hand while the hand
 ## holds one; nothing changed.
 signal hand_refused
+## Emitted when the player tries to put the piece in the hand into the place [param place] of
+## [param job], and only the empty place under it stops it ([method needs_under]): the fan over an
+## empty CPU socket. Nothing changed.
+signal put_refused(job: Job, place: Part)
 
 enum Phase {
 	IDLE, ## No day has started.
@@ -953,13 +957,20 @@ func take_misplaced(job: Job, part: Part) -> bool:
 
 
 ## True when the piece in the hand can go into the place [param part] of [param job]: the place takes
-## it, the computer is off, the case is open, the place is empty, and the part that it sits on is in,
-## unless the problem takes its parts in any order (Problem.any_order). A piece misplaced on the place
-## stays lying on top of the new one.
+## it, the computer is off, the case is open, the place is empty, and the part that it sits on is in.
+## A piece misplaced on the place stays lying on top of the new one.
 func can_put(job: Job, part: Part) -> bool:
-	if hand == null or not hand.part.fits(part) or job.powered or not job.case_open or job.piece(part) != null:
-		return false
-	return part.sits_on == null or job.piece(part.sits_on) != null or (job.problem != null and job.problem.any_order)
+	return _fits_empty(job, part) and (part.sits_on == null or job.piece(part.sits_on) != null)
+
+
+## True when the piece in the hand could go into the place [param part] of [param job] (see
+## [method can_put]) but for the part that the place sits on, which is not in.
+func needs_under(job: Job, part: Part) -> bool:
+	return _fits_empty(job, part) and part.sits_on != null and job.piece(part.sits_on) == null
+
+
+func _fits_empty(job: Job, part: Part) -> bool:
+	return hand != null and hand.part.fits(part) and not job.powered and job.case_open and job.piece(part) == null
 
 
 ## True when screw [param index] of the side panel of [param job] can turn, out or in: the panel is
@@ -990,7 +1001,8 @@ func take_part(job: Job, part: Part) -> bool:
 
 
 ## Puts the piece in the hand into the place [param place] of [param job] (see [method can_put]);
-## null picks the first place that can take it.
+## null picks the first place that can take it. Emits [signal put_refused] when only the part under
+## [param place] is missing.
 func put_part(job: Job, place: Part = null) -> bool:
 	if not _on_counter(job, "put_part") or hand == null:
 		return false
@@ -998,6 +1010,8 @@ func put_part(job: Job, place: Part = null) -> bool:
 		var free := Part.every().filter(func(each: Part) -> bool: return can_put(job, each))
 		place = free[0] if not free.is_empty() else null
 	if place == null or not can_put(job, place):
+		if place != null and needs_under(job, place):
+			put_refused.emit(job, place)
 		return false
 	job.places[place] = hand
 	hand.unused = false

@@ -17,7 +17,7 @@ checks:
 hardware steps:
 	Open case
 	Put each part in its own slot
-	Fit any missing part
+	Fit the CPU, then the fan
 	Close case
 notes:
 	Broken part: All hardware are in the wrong places
