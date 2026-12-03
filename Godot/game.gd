@@ -280,16 +280,16 @@ func defrag_due(setup: Win95Setup) -> bool:
 
 
 ## Finishes the Disk Defragmenter run of each computer that is on and whose run is due by now
-## ([method defrag_due]): drive C is no longer fragmented. Each change of [member daypart], a power-on
-## and a run that starts already due (ComputerState.start_defrag) call it.
+## ([method defrag_due]): its "complete" box waits for the player's OK
+## ([member Win95Setup.defrag_complete]), and only that OK defragments drive C. Each change of
+## [member daypart], a power-on and a run that starts already due (ComputerState.start_defrag) call it.
 func finish_due_defrags() -> void:
 	for job in jobs:
 		var setup := running_setup(job)
 		if setup == null or not job.powered or not setup.defragmenting or not defrag_due(setup):
 			continue
 		setup.defragmenting = false
-		setup.fragmented = false
-		_recheck_software(job, setup)
+		setup.defrag_complete = true
 
 
 ## Starts [param new_day] in the morning with the shop CLOSED: nobody comes in until
@@ -1474,25 +1474,30 @@ func snapshot() -> Dictionary:
 
 
 # Runs Disk Defragmenter on the computers of [param runs], from the [day, daypart] that each started,
-# and stops it on the other computers on the counter; then finishes the runs that are due.
-func _restore_defrags(runs: Dictionary[Job, Array]) -> void:
+# leaves the "complete" box waiting on those of [param completes], and neither on the other computers
+# on the counter; then finishes the runs that are due.
+func _restore_defrags(runs: Dictionary[Job, Array], completes: Array[Job]) -> void:
 	for job in jobs:
-		var setup: Win95Setup = setup_for(job) if runs.has(job) else running_setup(job)
+		var setup: Win95Setup = setup_for(job) if runs.has(job) or job in completes else running_setup(job)
 		if setup == null:
 			continue
 		setup.defragmenting = runs.has(job)
+		setup.defrag_complete = job in completes
 		if setup.defragmenting:
 			setup.defrag_started_day = runs[job][0]
 			setup.defrag_started_daypart = runs[job][1]
 	finish_due_defrags()
 
 
-# [param job]'s snapshot, with "defrag_started" ([day, "DAYPART"]) while its Disk Defragmenter runs.
+# [param job]'s snapshot, with "defrag_started" ([day, "DAYPART"]) while its Disk Defragmenter runs,
+# and "defrag_complete" while its "complete" box waits for the player's OK.
 func _job_snapshot(job: Job) -> Dictionary:
 	var data := job.snapshot()
 	var setup := running_setup(job)
 	if setup != null and setup.defragmenting:
 		data["defrag_started"] = [setup.defrag_started_day, String(Daypart.find_key(setup.defrag_started_daypart))]
+	if setup != null and setup.defrag_complete:
+		data["defrag_complete"] = true
 	return data
 
 
@@ -1500,7 +1505,8 @@ func _job_snapshot(job: Job) -> Dictionary:
 ## value at the start of a day, except that the shop is OPEN: day 1, nobody in the shop, no
 ## arrivals, an empty counter, an empty hand and trash, no printout, no flags, nothing seen, no
 ## CompuFunDB search or start-up, the daypart of the arrivals, the RIGHT alley end in and out, no
-## Disk Defragmenter run on a job without defrag_started; a missing view keeps the current one.
+## Disk Defragmenter run on a job without defrag_started, and no box waiting for OK without
+## defrag_complete; a missing view keeps the current one.
 ## The conversation follows from the rest. Returns "" or why it refused; a refusal keeps the state.
 ## Keys in [constant RETIRED_KEYS] are ignored, with what they held.
 func restore(state: Dictionary) -> String:
@@ -1541,6 +1547,7 @@ func restore(state: Dictionary) -> String:
 
 	var new_jobs: Array[Job] = []
 	var new_defrags: Dictionary[Job, Array] = {}  # the runs that the state started: [day, daypart]
+	var new_completes: Array[Job] = []  # the finished runs whose box waits for OK
 	var slots: Array[int] = []
 	var given_jobs: Array = state.get("jobs", [])
 	if given_jobs.size() > MAX_JOBS:
@@ -1631,6 +1638,10 @@ func restore(state: Dictionary) -> String:
 			if started_daypart is String:
 				return _refuse("job %d: defrag_started must be [day, daypart], not %s: %s" % [i, started, started_daypart])
 			new_defrags[job] = [int(started[0]), started_daypart]
+		if bool(data.get("defrag_complete", false)):
+			if new_defrags.has(job):
+				return _refuse("job %d: a Disk Defragmenter run can't both run (defrag_started) and be complete (defrag_complete)" % i)
+			new_completes.append(job)
 		new_jobs.append(job)
 	var new_focus: Variant = _job_in(new_jobs, int(state.get("focus_slot", -1)), "focus_slot")
 	var new_connected: Variant = _job_in(new_jobs, int(state.get("connected_slot", -1)), "connected_slot")
@@ -1730,7 +1741,7 @@ func restore(state: Dictionary) -> String:
 	arrivals = new_arrivals
 	daypart = new_daypart
 	jobs = new_jobs
-	_restore_defrags(new_defrags)
+	_restore_defrags(new_defrags, new_completes)
 	focus = new_focus
 	connected = new_connected
 	calling = new_calling

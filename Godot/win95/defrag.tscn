@@ -4,10 +4,12 @@
 [ext_resource type="Script" path="res://win95/defrag.gd" id="script"]
 [ext_resource type="PackedScene" path="res://win95/title_bar.tscn" id="title_bar"]
 [ext_resource type="Texture2D" path="res://win95/theme/icons_extracted/disk_drive_box_16.png" id="icon"]
+[ext_resource type="Texture2D" path="res://win95/theme/icons_extracted/message_information_32.png" id="info"]
 
 [node name="Defrag" type="PanelContainer"]
 theme = ExtResource("theme")
 script = ExtResource("script")
+complete_icon = ExtResource("info")
 
 [node name="VBox" type="VBoxContainer" parent="."]
 layout_mode = 2

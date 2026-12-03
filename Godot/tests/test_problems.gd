@@ -1,8 +1,8 @@
 extends "res://tests/test.gd"
 ## The software problems: Noimages breaks and fixes the file names of NOTEPAD, WORDPAD, PBRUSH and
 ## CALC and leaves the other programs alone, a defrag finishes overnight only while the computer stays
-## on, an overheating computer hangs and reboots, and apply_fix undoes the break of every software
-## problem in the week, on the computer that brings it.
+## on and then waits for the player's OK, an overheating computer hangs and reboots, and apply_fix
+## undoes the break of every software problem in the week, on the computer that brings it.
 
 const COMPUTER_STATE_PATH := "res://win95/computer_state.gd"  # loaded at run time: it names the Game autoload
 
@@ -35,7 +35,7 @@ func run() -> void:
 		running.defragmenting = true
 	left_on.powered = true
 	game.start_day(make_day(2, [[customer(), defrag]]))
-	check("left on overnight: defragmented, fixed", [game.setups[left_on.customer.computer].fragmented, left_on.software_fixed], [false, true])
+	check("left on overnight: done, but not fixed until the player OKs it", [game.setups[left_on.customer.computer].defrag_complete, game.setups[left_on.customer.computer].fragmented, left_on.software_fixed], [true, true, false])
 	check("switched off: still fragmented", [game.setups[switched_off.customer.computer].fragmented, switched_off.software_fixed], [true, false])
 
 	var overheat := (load("res://problems/dust_overheat.tres") as Problem).duplicate() as Problem

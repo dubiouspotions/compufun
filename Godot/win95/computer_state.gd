@@ -737,14 +737,26 @@ func _report_tested() -> void:
 
 ## Starts Disk Defragmenter on drive C. Game finishes it at Game.defrag_finish (Win95Setup's
 ## defrag_finish_day or defrag_days, and defrag_daypart), while the computer is on, or as it next comes on.
-## Switching off keeps the run, and the next boot reopens its window (Win95's StartUp pass).
+## Switching off keeps the run, and the next boot reopens its window (Win95's StartUp pass). Does
+## nothing while a run goes or its "complete" box waits (Win95Setup.defrag_complete).
 func start_defrag() -> void:
-	if setup == null or setup.defragmenting:
+	if setup == null or setup.defragmenting or setup.defrag_complete:
 		return
 	setup.defragmenting = true
 	setup.defrag_started_day = Game.day_number
 	setup.defrag_started_daypart = Game.daypart
 	Game.finish_due_defrags()  # a run that a fixed finish day has already passed
+	_changed()
+
+
+## The player OKs the box that says Disk Defragmenter's run is complete
+## ([member Win95Setup.defrag_complete]): drive C is no longer fragmented, which fixes the Defrag
+## problem. Does nothing while no box waits.
+func confirm_defrag() -> void:
+	if setup == null or not setup.defrag_complete:
+		return
+	setup.defrag_complete = false
+	setup.fragmented = false
 	_changed()
 
 

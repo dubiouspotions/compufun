@@ -7,7 +7,8 @@ extends "res://tests/test.gd"
 ## finish, or else the next boot reopens its window, running; also after End Task on the window, a
 ## Shut Down and a restart, but not after Pause. Its window shows the share of the game's time from the
 ## start to the finish, and estimates the finish; a run that is due at once plays as the short run. A restore
-## keeps the run. The case churns meanwhile.
+## keeps the run. The case churns meanwhile. A finished run fixes the job only once the player OKs
+## its "complete" box; until then each boot reopens the window with the box, and a restore keeps it.
 
 const COMPUTER_STATE_PATH := "res://win95/computer_state.gd"  # loaded at run time: it names the Game autoload
 const DEFRAG_PATH := "res://win95/defrag.tscn"
@@ -72,7 +73,12 @@ func run() -> void:
 	game.start_next_day()
 	game.daypart = GAME.Daypart.AFTERNOON
 	window.call("_sync_computer")
-	check("the afternoon finishes it and fixes the job", [setup.defragmenting, setup.fragmented, job.software_fixed, estimate.visible, progress.value], [false, false, true, false, 100.0])
+	check("the afternoon finishes it, but the job waits for OK", [setup.defragmenting, setup.defrag_complete, setup.fragmented, job.software_fixed, estimate.visible, progress.value], [false, true, true, false, false, 100.0])
+	check("finished but not OK'd: Start can't run it again", [window.get_node("%Start").disabled, window.get_node("%Status").text], [true, "Defragmentation of drive C is complete."])
+	state.call("start_defrag")
+	check("nor can the computer", [setup.defragmenting, setup.defrag_complete], [false, true])
+	state.call("confirm_defrag")
+	check("OK'd: defragmented and fixed", [setup.defrag_complete, setup.fragmented, job.software_fixed], [false, false, true])
 	window.queue_free()
 	state.queue_free()
 	await process_frame
@@ -83,7 +89,7 @@ func run() -> void:
 	game.start_next_day()
 	game.open_shop()
 	game.daypart = GAME.Daypart.EVENING
-	check("a day 5 with no afternoon finishes it in the evening", [setup.defragmenting, game.jobs[0].software_fixed], [false, true])
+	check("a day 5 with no afternoon finishes it in the evening, waiting for OK", [setup.defragmenting, setup.defrag_complete, game.jobs[0].software_fixed], [false, true, false])
 	state.queue_free()
 	await process_frame
 
@@ -107,16 +113,18 @@ func run() -> void:
 	window.get_node("%Start").pressed.emit()
 	check("paused and started again at midday, it still finishes that afternoon", [setup.defrag_started_daypart, game.defrag_day(setup), window.get_node("%Progress").value, window.get_node("%Estimate").text], [GAME.Daypart.MIDDAY, 5, 0.0, "Estimated time finished: Afternoon today"])
 	game.daypart = GAME.Daypart.AFTERNOON
-	check("and does", [setup.defragmenting, setup.fragmented], [false, false])
+	check("and does", [setup.defragmenting, setup.defrag_complete], [false, true])
+	state.call("confirm_defrag")
 	setup.fragmented = true
 	window.get_node("%Start").pressed.emit()
-	check("the skater's run started after day 5's afternoon finishes at once", [setup.defrag_finish_day, setup.defragmenting, setup.fragmented], [5, false, false])
+	check("the skater's run started after day 5's afternoon finishes at once", [setup.defrag_finish_day, setup.defragmenting, setup.defrag_complete], [5, false, true])
 	progress = window.get_node("%Progress")
 	check("its window still plays the run, from the start", [progress.value, window.get_node("%Start").text, window.get_node("%Status").text], [0.0, "Pause", "Defragmenting file system..."])
 	await create_timer(float(window.get("run_seconds")) / 2.0).timeout
 	check("about halfway after half the run's seconds", absf(progress.value - 50.0) < 2.0, true)
 	await create_timer(float(window.get("run_seconds")) / 2.0 + 0.1).timeout
 	check("then complete", [progress.value, window.get_node("%Status").text], [100.0, "Defragmentation of drive C is complete."])
+	state.call("confirm_defrag")
 	setup.defrag_finish_day = 0
 	setup.fragmented = true
 	window.get_node("%Start").pressed.emit()
@@ -135,11 +143,12 @@ func run() -> void:
 	game.daypart = GAME.Daypart.AFTERNOON
 	check("the finish passes while it is off: not finished yet", [setup.defragmenting, setup.fragmented, game.jobs[0].software_fixed], [true, true, false])
 	game.set_powered(game.jobs[0], true)
-	check("switched on after the finish, it finishes", [setup.defragmenting, setup.fragmented, game.jobs[0].software_fixed], [false, false, true])
+	check("switched on after the finish, it finishes, waiting for OK", [setup.defragmenting, setup.defrag_complete, game.jobs[0].software_fixed], [false, true, false])
 	state.queue_free()
 	await process_frame
 
 	await _reopens()
+	await _waits_for_ok()
 
 	var computer: Node3D = load("res://rooms/shop/job_computer.tscn").instantiate()
 	state = await _defragmenting()
@@ -217,6 +226,69 @@ func _reopens() -> void:
 	check("so the next boot opens nothing", _defrag_window(desktop), null)
 	game.jobs = [] as Array[Job]
 	bench.free()
+
+
+# The skater's run finished on day 5 in the afternoon: on the bench screen, the boot opens Disk
+# Defragmenter with its "complete" box, and only the box's OK fixes the job.
+func _waits_for_ok() -> void:
+	game.reboot()
+	check("restore day 5's afternoon, the skater's run due", game.restore({"day": 5, "arrivals": 3, "daypart": "AFTERNOON", "phase": "OPEN", "connected_slot": 0, "jobs": [{"errand": "0403_skater_bro", "slot": 0, "powered": true, "defrag_started": [4, "AFTERNOON"]}]}), "")
+	var job: Job = game.jobs[0]
+	var setup: Win95Setup = game.setups[job.customer.computer]
+	check("finished but not OK'd: not fixed", [setup.defragmenting, setup.defrag_complete, setup.fragmented, job.software_fixed], [false, true, true, false])
+	var saved: Dictionary = game.snapshot()
+	check("the snapshot says the box waits", saved["jobs"][0].get("defrag_complete"), true)
+	check("restored", game.restore(JSON.parse_string(JSON.stringify(saved))), "")
+	job = game.jobs[0]
+	setup = game.setups[job.customer.computer]
+	check("the restore keeps it waiting", [setup.defragmenting, setup.defrag_complete, job.software_fixed], [false, true, false])
+	check("a run can't both run and wait for OK", game.restore({"day": 5, "arrivals": 3, "jobs": [{"errand": "0403_skater_bro", "defrag_started": [4, "AFTERNOON"], "defrag_complete": true}]}).contains("defrag_complete"), true)
+	check("restore it again", game.restore(saved), "")
+	job = game.jobs[0]
+	setup = game.setups[job.customer.computer]
+
+	var bench: Control = load("res://ui/bench_screen.tscn").instantiate()
+	root.add_child(bench)
+	await process_frame
+	var win95: Control = bench._desktops.get(job)
+	var desktop: Node = win95.get_node("Desktop")
+	(win95.get("_boot") as Node).finished.emit()
+	await process_frame
+	await process_frame
+	var window := _defrag_window(desktop)
+	var box := _complete_box(desktop)
+	check("the boot opens Disk Defragmenter, complete, with its box", [window != null, window.get_node("%Progress").value if window != null else -1.0, box != null, box.get_node("%Text").text if box != null else ""],
+			[true, 100.0, true, "Defragmentation of drive C is complete."])
+	check("the box blocks the window", window.get("blocked_by") == box if window != null else false, true)
+	check("still not fixed", job.software_fixed, false)
+
+	game.set_powered(job, false)
+	game.set_powered(job, true)
+	(win95.get("_boot") as Node).finished.emit()
+	await process_frame
+	await process_frame
+	box = _complete_box(desktop)
+	check("switched off before OK, the next boot shows the box again", [box != null, setup.defrag_complete, job.software_fixed], [true, true, false])
+
+	(box.get_node("%Buttons").get_child(0) as Button).pressed.emit()
+	await process_frame
+	check("OK'd: defragmented and fixed", [setup.defrag_complete, setup.fragmented, job.software_fixed, _complete_box(desktop)], [false, false, true, null])
+	check("and the window stays complete", _defrag_window(desktop).get_node("%Status").text, "Defragmentation of drive C is complete.")
+	game.set_powered(job, false)
+	game.set_powered(job, true)
+	(win95.get("_boot") as Node).finished.emit()
+	await process_frame
+	await process_frame
+	check("so the next boot opens nothing", [_defrag_window(desktop), _complete_box(desktop), job.software_fixed], [null, null, true])
+	game.jobs = [] as Array[Job]
+	bench.free()
+
+
+func _complete_box(desktop: Node) -> Node:
+	for window: Node in desktop.call(&"windows"):
+		if window.scene_file_path == "res://win95/message_box.tscn" and window.visible and not window.is_queued_for_deletion():
+			return window
+	return null
 
 
 func _defrag_window(desktop: Node) -> Node:

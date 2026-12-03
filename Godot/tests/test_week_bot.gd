@@ -319,7 +319,7 @@ func _work_on(job: Job) -> bool:
 		_unrepairable[job.order] = true
 		_happened(job.errand, "can't be repaired: " + why)
 		return false
-	if _overnight.has(job.order) and not job.software_fixed:
+	if _overnight.has(job.order) and not job.software_fixed and not _defrag_complete(job):
 		return false
 	if not _looked_up.has(job.order):
 		return await _look_up(job)
@@ -512,7 +512,7 @@ func _repair_software(job: Job) -> void:
 
 
 # Fixes what [param software] broke, through the running computer [param state] as the Win95 windows
-# do: the volume control, the drive's eject button, Disk Defragmenter (done the next morning), a
+# do: the volume control, the drive's eject button, Disk Defragmenter (done the next afternoon, then OK), a
 # Control Panel property sheet, a rename in Explorer and a save in Notepad, Display Properties, a
 # drag of the icons, and End Task in Close Program before a delete.
 func _fix_check(job: Job, software: SoftwareCheck, state: Node) -> void:
@@ -558,13 +558,22 @@ func _fix_check(job: Job, software: SoftwareCheck, state: Node) -> void:
 					game.eject_floppy(job)
 					game.trash_part()
 				&"fragmented":
-					state.call(&"start_defrag")
-					_overnight[job.order] = true
+					if setup.defrag_complete:
+						state.call(&"confirm_defrag")  # OK in Disk Defragmenter's box
+					else:
+						state.call(&"start_defrag")
+						_overnight[job.order] = true
 				_:
 					var values: Dictionary[StringName, Variant] = {setting.setting: setting.fix_value()}
 					state.call(&"apply_settings", values)
 		var other:
 			_fail("the week bot doesn't know how a player fixes a %s" % other)
+
+
+# True when [param job]'s Disk Defragmenter run is done and its box waits for OK.
+func _defrag_complete(job: Job) -> bool:
+	var setup: Win95Setup = game.running_setup(job)
+	return setup != null and setup.defrag_complete
 
 
 # The ComputerState that runs [param job]'s computer, or null.

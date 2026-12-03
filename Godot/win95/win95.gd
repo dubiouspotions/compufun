@@ -734,12 +734,12 @@ func _launch(program: Win95File, document: Win95File) -> void:
 
 
 # Each boot that reaches the desktop opens what the StartUp folder holds, as Win95 does; its viruses already run.
-# A Disk Defragmenter run that a power-off cut short opens again, running.
+# A Disk Defragmenter run that a power-off cut short opens again, running or with its "complete" box.
 func _open_startup() -> void:
 	for item in _startup_items():
 		if _startup_virus(item) == null:
 			open_file(item)
-	if _state.setup.defragmenting:
+	if _state.setup.defragmenting or _state.setup.defrag_complete:
 		for program in _state.installed_programs():
 			if program.program != null and program.program.resource_path == _DEFRAG:
 				_launch(program, null)

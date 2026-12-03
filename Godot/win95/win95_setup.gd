@@ -32,7 +32,8 @@ const _DESKTOP_SHORTCUTS: Array[Win95File] = [
 ## The files in the Recycle Bin. Restoring one of these puts it on the desktop.
 @export var recycle_bin: Array[Win95File] = []
 ## Drive C is fragmented: Windows boots slower and folders take seconds to open, until a Disk
-## Defragmenter run finishes (see [member defrag_days]).
+## Defragmenter run finishes (see [member defrag_days]) and the player OKs its box
+## ([member defrag_complete]).
 @export var fragmented: bool = false
 ## A Disk Defragmenter run on a fragmented drive finishes at this many [member defrag_daypart]s after
 ## it started (1: the next one), or as the computer next comes on after that.
@@ -49,6 +50,10 @@ var defragmenting: bool = false
 ## and Game.defrag_progress follow from them. Only while the game runs.
 var defrag_started_day: int = 0
 var defrag_started_daypart: int = 0
+## Disk Defragmenter's run on the fragmented drive has finished, and its "complete" box waits for the
+## player's OK (ComputerState.confirm_defrag); drive C stays [member fragmented] until then. Only
+## while the game runs.
+var defrag_complete: bool = false
 ## Where each file in the Recycle Bin was deleted from: the desktop, drive_c or a folder's
 ## children. Only while the game runs.
 var deleted_from: Dictionary[Win95File, Array] = {}
