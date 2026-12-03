@@ -2,7 +2,7 @@ extends "res://tests/test.gd"
 ## A conversation tagged [follow] (the Young Entrepreneur's day-7 visit, 0702): the view never turns by
 ## itself; when the player turns left or right, a copy of the visitor stands in front of them there,
 ## and the conversation goes on in the dialogue box. When it ends, the view turns back to Main, every
-## copy goes, and the visitor walks out.
+## copy goes, and the visitor leaves.
 
 var _main: Node
 var _shop: Node
@@ -50,8 +50,8 @@ func run() -> void:
 	await process_frame
 	_pick("Are you alright?")
 	await create_timer(1.0).timeout
-	check("when it ends, the view turns back to Main, the copies go and he walks out", [game.view, (_shop.call(&"followers") as Array).size(), game.visitor_state, _box.visible],
-			[&"Main", 0, game.VisitorState.WALKING_OUT, false])
+	check("when it ends, the view turns back to Main, the copies go and he leaves", [game.view, (_shop.call(&"followers") as Array).size(),
+			game.visitor_state in [game.VisitorState.WALKING_OUT, game.VisitorState.OUTSIDE], _box.visible], [&"Main", 0, true, false])
 	_main.queue_free()
 
 

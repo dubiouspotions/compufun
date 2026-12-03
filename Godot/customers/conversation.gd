@@ -24,6 +24,9 @@ enum Trigger {
 ## The customer stands in front of the player in every view beside the counter too (Shop.follow_views),
 ## and talks in the dialogue box there; when the conversation ends, the view turns back to Main.
 @export var follow: bool = false
+## When the conversation ends, the customer dissolves into pixels that fall to the floor instead of
+## walking out.
+@export var dissolve: bool = false
 ## The voice effect of every line, the replies' included, unless the line has its own; null for none.
 @export var effect: VoiceEffect
 ## The last button of the player's first list of choices, unless a choice there ends the

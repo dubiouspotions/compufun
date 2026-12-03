@@ -563,7 +563,7 @@ func _options() -> Dictionary:
 	if RegEx.create_from_string("\\[voice [a-z0-9_]*$").search(before) != null:
 		return {"options": LabUI.resource_names(Voices.MOODS_DIR), "suffix": "]", "moods": true}
 	if RegEx.create_from_string("\\[[a-z]*$").search(before) != null:
-		return {"options": PackedStringArray(["if ", "once]", "effect ", "follow]", "leave ", "back "] if before.begins_with("==") else ["if ", "end]"]), "suffix": ""}
+		return {"options": PackedStringArray(["if ", "once]", "effect ", "follow]", "dissolve]", "leave ", "back "] if before.begins_with("==") else ["if ", "end]"]), "suffix": ""}
 	if RegEx.create_from_string("(^\\t*(set|if) |\\[if )[^\\]]*$").search(before) != null:
 		return {"options": flags, "suffix": ""}
 	return {"options": PackedStringArray(), "suffix": ""}

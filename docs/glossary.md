@@ -286,6 +286,8 @@ bullets or other separators, so that tools can parse every glossary the same way
 
 **Follow**: A conversation in which the customer stands in front of the player in the Left and Right View too, as a copy of their body placed as at the counter, and talks in the dialogue box there; when it ends, the view turns back to Main (`Conversation.follow`, `[follow]` in a story file, `Shop.followers`).
 
+**Dissolve**: A customer leaving by falling apart where they stand into cubes, one per few pixels of the world buffer, which drop to the floor and shrink away, instead of walking out; the conversation that ends says so (`Conversation.dissolve`, `[dissolve]` in a story file, `Game.dissolving`, `PixelDissolve`).
+
 **Name**: A person's name, for use on that person's computer (`Person.name`). Dialogue does not show it.
 *Avoid:* full name, legal name.
 

@@ -253,6 +253,49 @@ func _show_relief(person: Person) -> void:
 		(get_node(NodePath(part)) as Node3D).visible = not shown or (part == &"Torso" and torso_too)
 
 
+## The body as it looks now, cut into cubes of [param size] metres: one [code][global position,
+## colour][/code] per cube, the colour as the picture or the material has it. The photo relief gives its portrait's pixels; every other visible part one
+## layer over the front of its bounds, in its material's colour. The computer it carries is left out.
+func pixels(size: float) -> Array[Array]:
+	var found: Array[Array] = []
+	var to_world := global_transform
+	if _relief.visible and _relief.mesh != null:
+		var portrait := _relief_pictures(_shown.person if _shown != null else null, pose)[0]
+		var image := portrait.get_image()
+		if image.is_compressed():
+			image.decompress()
+		var per_pixel := relief_head_width / PhotoRelief.head_width(image)
+		var used := image.get_used_rect()
+		var centre := used.position.x + (used.size.x - 1) * 0.5
+		var step := maxf(size / per_pixel, 1.0)
+		var y := float(used.position.y)
+		while y < used.end.y:
+			var x := float(used.position.x)
+			while x < used.end.x:
+				var texel := image.get_pixel(int(x), int(y))
+				if texel.a > 0.5:
+					# The relief faces +Z and turns half round, so the image's right is the body's left.
+					var at := _relief.position + Vector3(-(x - centre) * per_pixel, (image.get_height() - y) * per_pixel, -relief_depth * 0.5)
+					found.append([to_world * at, texel])
+				x += step
+			y += step
+	for node: Node in find_children("*", "MeshInstance3D", true, false):
+		var part := node as MeshInstance3D
+		if part == _relief or not part.is_visible_in_tree() or _computer.is_ancestor_of(part):
+			continue
+		var material := part.material_override as ShaderMaterial
+		var colour: Color = material.get_shader_parameter(&"albedo_color") if material != null else Color.GRAY
+		var bounds := (to_world.affine_inverse() * part.global_transform) * part.get_aabb()
+		var y := bounds.position.y + size * 0.5
+		while y < bounds.end.y:
+			var x := bounds.position.x + size * 0.5
+			while x < bounds.end.x:
+				found.append([to_world * Vector3(x, y, bounds.position.z), colour])
+				x += size
+			y += size
+	return found
+
+
 ## Builds now the photo reliefs that [param person] shows in each of [param poses] (as [member pose]:
 ## empty is the relief_pose), so that showing them later doesn't stall a frame: one build takes
 ## about 25 ms on a desktop. The body keeps every relief that it built for as long as it lives.

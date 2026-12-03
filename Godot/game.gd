@@ -166,6 +166,10 @@ var conversation: Conversation
 ## ([member Conversation.pop_up]); empty for none. Cleared when the visitor goes out of the door or
 ## talks again.
 var leaving_lines: Array[DialogueLine] = []
+## True while the visitor leaves by dissolving into pixels instead of walking out: their conversation
+## ended, and it dissolves ([member Conversation.dissolve]). The room calls [method customer_out_the_door]
+## and [method customer_left] as it would for a walk.
+var dissolving: bool = false
 ## Goes up every time a visitor starts to walk in or a waiting visitor starts their pickup, also on
 ## [method restore]. A scene that remembers it can tell a new visit from a re-read of the same one.
 var arrival: int = 0
@@ -351,13 +355,15 @@ func customer_arrived() -> void:
 ## of it left, so that the counter holds them oldest first from slot 0. Then the visitor walks out
 ## (WALKING_OUT), or, when they only show their computer, waits beside it (WAITING). The visitor
 ## calls out [param leaving] after the box closes ([member leaving_lines]). After a conversation that
-## follows the player ([member Conversation.follow]), the view turns to Main, so they see the visitor go.
+## follows the player ([member Conversation.follow]), the view turns to Main, so they see the visitor go;
+## after one that dissolves, the visitor leaves [member dissolving].
 func dialogue_finished(leaving: Array[DialogueLine] = []) -> void:
 	if visitor_state != VisitorState.TALKING:
 		push_error("Game.dialogue_finished: no visitor is talking (visitor state %s)" % VisitorState.find_key(visitor_state))
 		return
 	if conversation != null and conversation.follow:
 		view = &"Main"
+	dissolving = conversation != null and conversation.dissolve
 	conversation = null
 	leaving_lines = leaving.duplicate()
 	_leave()
@@ -2062,6 +2068,7 @@ func _set_visitor(visiting: Errand, why: Visit) -> void:
 	visitor_state = VisitorState.WALKING_IN if customer != null else VisitorState.NONE
 	conversation = null
 	leaving_lines = []
+	dissolving = false
 	if customer != null:
 		arrival += 1
 		visitor_from = AlleyEnd.LEFT if randf() < 0.5 else AlleyEnd.RIGHT

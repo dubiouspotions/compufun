@@ -127,6 +127,10 @@ const CUSTOMER_BODY: PackedScene = preload("res://customers/customer_body.tscn")
 ## beside it: warm_up shows each in the Workview for one frame, so that their shaders compile behind
 ## the loading screen.
 @export var warm_up_scenes: Array[PackedScene] = [preload("res://props/screwdriver.tscn")]
+## A visitor who leaves dissolving (Game.dissolving) falls apart into this scene's cubes where they
+## stand, each cube dissolve_pixels pixels of the world buffer wide as seen from the Main view.
+@export var dissolve_scene: PackedScene = preload("res://customers/pixel_dissolve.tscn")
+@export_range(1.0, 8.0) var dissolve_pixels: float = 2.0
 
 ## Whether the work computer runs; its fans hum while it does.
 var work_computer_running: bool = false:
@@ -170,6 +174,7 @@ var _phone_hovered: bool = false
 var _phone_outline: StandardMaterial3D
 var _phone_pulse_outline: StandardMaterial3D
 var _phone_pulse: Tween
+var _dissolve: PixelDissolve  # the visitor falling apart, or null
 var _followers: Dictionary[StringName, CustomerBody] = {}  # by view: the visitor again, while a conversation follows the player
 
 
@@ -218,10 +223,11 @@ func _ready() -> void:
 
 ## Shows a part in the hand, then every view, to the camera for one frame each, with a computer on
 ## the counter, each corruption sign's [method CorruptionSign.warm_up_nodes] and, in the Workview, each
-## of warm_up_scenes beside it, so that the renderer compiles each shader now and not on the player's
-## first turn, take, drop-off or zoom (a first turn stalled for 100 to 200 ms, a first take for 90 ms,
-## a first zoom in the web build for 400 ms). It shows the views in the open morning's daylight and
-## as lit now (the closed morning, before dawn, at boot), each with the monitors as they are and with
+## of warm_up_scenes beside it, and a cube of the dissolve_scene where the visitor stands, so that
+## the renderer compiles each shader now and not on the player's first turn, take, drop-off, zoom or
+## dissolve (a first turn stalled for 100 to 200 ms, a first take for 90 ms, a first zoom in the web
+## build for 400 ms, a first dissolve there for 66 ms). It shows the views in the open morning's
+## daylight and as lit now (the closed morning, before dawn, at boot), each with the monitors as they are and with
 ## every monitor shining as with a picture, as when a computer starts; then with every light and lamp
 ## glow in the shop on too, as later dayparts light them (the lamps that came on in the first
 ## afternoon stalled for 40 to 70 ms each). The camera, the hour outside and the lights end as they
@@ -237,6 +243,11 @@ func warm_up() -> void:
 	for node: Node in get_tree().get_nodes_in_group(CorruptionSign.GROUP):
 		sign_nodes.append_array((node as CorruptionSign).warm_up_nodes())
 	var monitors: Array[Node] = find_children("*", "CrtMonitor", true, false)
+	var cubes := dissolve_scene.instantiate() as PixelDissolve
+	add_child(cubes)
+	var counter := _path.to_global(_path.curve.get_point_position(_path.curve.point_count - 1))
+	cubes.start([[counter + Vector3.UP * head_height, Color.WHITE]], 0.05, counter.y)
+	cubes.set_process(false)
 	var hour_now := _outside.hour
 	var states: Array[Array] = [  # [hour outside, monitors shining, every light on]
 		[_outside.morning_hour, false, false], [_outside.morning_hour, true, false],
@@ -268,6 +279,7 @@ func warm_up() -> void:
 	_outside.hour = hour_now
 	for monitor: CrtMonitor in monitors:
 		monitor.shine_for_warm_up = false
+	cubes.queue_free()
 	for each: Node3D in sign_nodes:
 		each.queue_free()
 	if sample != null:
@@ -683,7 +695,7 @@ func _sync() -> void:
 	var workview_moved := _follow_focus()
 	if Game.view != _shown_view or (workview_moved and Game.view == WORKVIEW):
 		_move_camera(Game.view)
-	_body.visible = Game.visitor != null
+	_body.visible = Game.visitor != null and _dissolve == null
 	_body.show_customer(Game.visitor)
 	_body.carrying = Game.visitor_carries()
 	_visitor_hotspot.set_enabled(Game.visitor_state == Game.VisitorState.WAITING)
@@ -891,6 +903,12 @@ func _walk_out(outside: bool = false) -> void:
 	_walk_out_arrival = Game.arrival
 	if _walk_tween != null:
 		_walk_tween.kill()
+	if Game.dissolving and not outside:
+		_walk_tween = create_tween()
+		if _camera_tween != null and _camera_tween.is_running():
+			_walk_tween.tween_interval(maxf(_camera_seconds - _camera_tween.get_total_elapsed_time(), 0.0))
+		_walk_tween.tween_callback(_dissolve_visitor)
+		return
 	_path.curve = _alley_paths[Game.visitor_to]
 	var door := _door_ratio()
 	_walk_tween = create_tween()
@@ -905,6 +923,25 @@ func _walk_out(outside: bool = false) -> void:
 		_walk_tween.tween_callback(Game.customer_out_the_door)
 	_walk_tween.tween_property(_follow, "progress_ratio", 0.0, walk_seconds * door)
 	_walk_tween.finished.connect(Game.customer_left)
+
+
+# The visitor falls apart into cubes where they stand (dissolve_scene), and is gone when the last cube is.
+func _dissolve_visitor() -> void:
+	var main := view_marker(&"Main")
+	var head := _body.global_position + Vector3.UP * head_height
+	var pixel_height := 2.0 * ViewCamera.design_tangents(main.fov).y / _camera.get_viewport().get_visible_rect().size.y
+	var size := dissolve_pixels * main.global_position.distance_to(head) * pixel_height
+	var pixels := _body.pixels(size)
+	_dissolve = dissolve_scene.instantiate() as PixelDissolve
+	add_child(_dissolve)
+	_dissolve.start(pixels, size, _body.global_position.y)
+	var arrival := Game.arrival
+	_dissolve.finished.connect(func() -> void:
+		_dissolve = null
+		_body.visible = Game.visitor != null  # a restore may have brought someone meanwhile
+		if Game.arrival == arrival and Game.visitor_state == Game.VisitorState.OUTSIDE:
+			Game.customer_left())
+	Game.customer_out_the_door()
 
 
 func _set_phone_hovered(on: bool) -> void:
