@@ -1,7 +1,7 @@
 # Ken Carter, before day 4 (Monday, June 3, 1996). He asked a colleague for the pipes,
 # got the instructions, and took the computer to the shop anyway.
 set palette: res://win95/theme/schemes/plum_high_color.tres
-set wallpaper: res://win95/wallpapers/houndstooth.png
+set wallpaper: res://customers/attractive_guy/dark_houndstooth.png
 
 file Desktop\COMPLIMENTS.TXT
 	icon: res://win95/theme/icons/document_text_32.png

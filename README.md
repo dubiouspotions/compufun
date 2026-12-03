@@ -55,6 +55,7 @@ gh workflow run godot.yml -R dubiouspotions/compufun -f bump=patch   # or minor,
 - `Godot/sounds/keystroke_1.wav` to `keystroke_6.wav` and `keystroke_space.wav`: key presses cut from "Mechanical-Keyboard: Typing" by M4taiori on Freesound (https://freesound.org/people/m4taiori/sounds/331428/), CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/); the cuts are listed in `Godot/sounds/KEYSTROKES-LICENSE.txt`.
 - `Godot/win95/theme/boot_logo.png`: the Windows 95 startup screen, (C) Microsoft, not licensed to us. Taken from the Windows Wallpaper Wiki (https://windowswallpaper.miraheze.org/wiki/Windows_95).
 - `Godot/win95/wallpapers/` (all but `win95-default.png`): the wallpapers that shipped with Windows 95, (C) Microsoft, not licensed to us. Taken from the Windows Wallpaper Wiki (https://windowswallpaper.miraheze.org/wiki/Windows_95).
+- `Godot/customers/attractive_guy/dark_houndstooth.png`, `Godot/customers/top_hat_man/dark_gold_weave.png` and `Godot/customers/skater_bro/dark_clouds.png`: darker versions of those wallpapers, made by `tools/make_dark_wallpapers.sh`.
 - `Godot/sounds/end_groan_1.wav`, `end_groan_2.wav`: groans recorded for the game by the team.
 - `Godot/sounds/cd_button.wav`, `cd_tray_open.wav` and `cd_tray_close.wav`: a CD-ROM drive recorded for the game by Nevyn Bengtsson; `tools/make_cd_sounds.py` cuts them.
 - `Godot/win95/sounds/chord.wav`: CHORD.WAV, the Critical Stop sound of Windows 95, (C) Microsoft, not licensed to us. Taken from "Windows 95 audio media" on the Internet Archive (https://archive.org/details/Win95-audio-media).
