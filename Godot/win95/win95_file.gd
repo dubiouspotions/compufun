@@ -33,6 +33,9 @@ var seen_at := Vector2.ZERO
 ## &"manager", &"company", &"category", &"keywords", &"comments" and &"hyperlink_base". A missing
 ## field is empty. Office keeps it in the file; here it travels with the Win95File.
 @export var summary: Dictionary[StringName, String] = {}
+## For a binary file without [member contents] or [member picture], such as a .CAB: its size in
+## bytes, which Properties and dir show. 0 leaves the size to [method size_in_bytes].
+@export var bytes: int = 0
 ## The picture of a .bmp file, which Paint shows and saves. Null for a blank canvas.
 @export var picture: Texture2D
 ## The sound of a .mid file, which Media Player plays: a recording, as Godot plays no MIDI.
@@ -56,9 +59,11 @@ static func small_icon(texture: Texture2D) -> Texture2D:
 	return load(small) if ResourceLoader.exists(small) else null
 
 
-## The size in bytes that Properties shows: the text with Win95's CRLF line ends, or the picture
-## as a 24-bit BMP. 0 for other files.
+## The size in bytes that Properties shows: [member bytes] when set, else the text with Win95's CRLF
+## line ends, or the picture as a 24-bit BMP. 0 for other files.
 func size_in_bytes() -> int:
+	if bytes > 0:
+		return bytes
 	if picture != null:
 		var row := (picture.get_width() * 3 + 3) & ~3  # rows pad to 4 bytes
 		return 54 + row * picture.get_height()

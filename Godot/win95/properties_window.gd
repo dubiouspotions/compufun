@@ -10,6 +10,7 @@ const _TYPES := {
 	"TXT": "Text Document",
 	"DOC": "WordPad Document",
 	"INI": "Configuration Settings",
+	"INF": "Setup Information",
 	"SYS": "System file",
 	"DLL": "Application Extension",
 	"BMP": "Bitmap Image",

@@ -4,7 +4,7 @@ extends "res://win95/document_window.gd"
 ## The text that the window opens with, as a customer left it.
 @export_multiline var text: String = ""
 ## The file extensions that this app opens, lower case, without the dot.
-@export var opens: Array[String] = ["txt", "ini", "log"]
+@export var opens: Array[String] = ["txt", "ini", "inf", "log"]
 
 @onready var _text: TextEdit = %Text
 
