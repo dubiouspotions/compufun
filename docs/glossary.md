@@ -325,8 +325,11 @@ bullets or other separators, so that tools can parse every glossary the same way
 **Virus**: A background task that is a virus (`Virus`), such as BIZOPP.EXE, which scanners name `Bizopp.A` (`Virus.virus_name`). A program file whose scene is one is infected, whatever problem put it there (`Virus.infects`). A virus in the StartUp folder runs from power-on, before Windows starts, so its symptom shows as soon as the computer is on.
 *Avoid:* malware, worm.
 
-**CompuFun AntiVirus**: The antivirus on the floppy disk from its box in the Storage View. Its SETUP.EXE installs AV.EXE into C:\Program Files (`win95/av_setup.tscn`, `ComputerState.install`); AV.EXE's Scan Now lists the infected files on the desktop and drive C, and Clean removes them with their tasks and StartUp shortcuts (`win95/av_scan.tscn`, `ComputerState.remove_viruses`).
+**CompuFun AntiVirus**: The antivirus on the floppy disk from its box in the Storage View. Its SETUP.EXE installs AV.EXE into C:\Program Files (`win95/av_setup.tscn`, `ComputerState.install`); AV.EXE's Scan Now lists the infected files on the desktop and drive C, and Clean removes them with their tasks and StartUp shortcuts (`win95/av_scan.tscn`, `ComputerState.remove_viruses`). On a computer that runs Cambion, Clean flashes the Cambion symbol.
 *Avoid:* virus scanner, AV (alone).
+
+**Cambion symbol**: Cambion's mark, a C with an eye that breaks into pixels (`corruption/logo_cambion/cambion_symbol.png`), drawn by Mascoll. Clean in CompuFun AntiVirus flashes it, white on black, over the whole screen of a computer that runs Cambion. It is not the CambIon logo on the signs.
+*Avoid:* Cambion logo, sigil.
 
 **Corruption sign**: One of Cambion's changes to the shop, such as the blue logo (`CorruptionSign`, `corruption/<id>.tscn`). It shows while its flag `sign_<id>` is set and its feature switch `enabled` is on.
 *Avoid:* effect, glitch, event.

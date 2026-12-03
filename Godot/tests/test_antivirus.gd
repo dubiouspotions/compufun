@@ -2,8 +2,9 @@ extends "res://tests/test.gd"
 ## CompuFun AntiVirus: a disk from its box in the storage room goes into drive A: of the computer
 ## with the email virus, A: lists its files, SETUP.EXE installs the scanner (once), AV.EX_ doesn't
 ## run, the scanner finds BIZOPP.EXE by what it is and Clean removes it with its task and its StartUp
-## shortcut, which fixes the problem; a clean computer has no viruses; a boot with the disk in stops
-## at "Non-System disk"; the disk ejects into the hand and goes back in its box.
+## shortcut, which fixes the problem, and on a Cambion computer flashes the Cambion symbol; a clean
+## computer has no viruses; a boot with the disk in stops at "Non-System disk"; the disk ejects into
+## the hand and goes back in its box.
 
 const DISK := "res://parts/antivirus_floppy.tres"
 const VIRUS_PATH := "C:\\WINDOWS\\BIZOPP.EXE"
@@ -88,9 +89,15 @@ func run() -> void:
 	await create_timer(0.3).timeout
 	check("the drive is done", win95.get("_loads"), 0)
 	check("it finds BIZOPP.EXE", scanner.call(&"results"), PackedStringArray(["BIZOPP.EXE: infected with Bizopp.A"]))
+	var flash: Control = scanner.get_node("%CambionFlash")
+	game.set_flag(&"young_entrepreneur_runs_cambion")
 	scanner.get_node("%Clean").pressed.emit()
+	check("Clean on a Cambion computer flashes the symbol over the whole screen", [flash.visible, flash.get_global_rect()], [true, scanner.get_viewport_rect()])
 	await process_frame
 	check("Clean removes it", scanner.call(&"status"), "1 virus removed.")
+	await create_timer(0.1).timeout
+	check("the flash is gone after cambion_flash_seconds", flash.visible, false)
+	game.set_flag(&"young_entrepreneur_runs_cambion", 0)
 	check("ends its task", _task_names(state), [])
 	check("deletes the file", [setup.file_at(VIRUS_PATH), state.call(&"has_file", virus), setup.recycle_bin.has(virus)], [null, false, false])
 	check("and the StartUp shortcut", setup.file_at(Win95Setup.STARTUP_PATH).children, [])

@@ -2,7 +2,8 @@ extends "res://win95/window.gd"
 ## CompuFun AntiVirus, the scanner (AV.EXE). Scan Now walks the desktop and drive C over
 ## [member scan_seconds], showing each path as it goes, then lists the infected files: program files
 ## whose scene root is a Virus. Clean ends their tasks and deletes them with their StartUp shortcuts
-## (ComputerState.remove_viruses).
+## (ComputerState.remove_viruses). On a computer that runs Cambion, Clean flashes the Cambion symbol
+## over the whole screen.
 
 ## The scan finished and the list shows what it found.
 signal scanned
@@ -23,6 +24,8 @@ signal cleaned(removed: int)
 @export var clean_text: String = "No viruses found."
 ## What it says after Clean, with the count and "virus" or "viruses".
 @export var removed_format: String = "%d %s removed."
+## How long Clean flashes the Cambion symbol, in seconds: 0.067 is 4 frames at 60 fps.
+@export var cambion_flash_seconds: float = 0.067
 
 var _computer: ComputerState
 ## [path, file] of every file to scan, in the order the scan shows them.
@@ -84,6 +87,8 @@ func clean() -> void:
 	_results.clear()
 	_status.text = removed_format % [removed, "virus" if removed == 1 else "viruses"]
 	_sync()
+	if _computer.job != null and Game.runs_cambion(_computer.job.customer):
+		_flash_cambion()
 	cleaned.emit(removed)
 
 
@@ -133,6 +138,14 @@ func _collect(container: Array, path: String) -> void:
 		var at := path + "\\" + file.name
 		_queue.append([at, file])
 		_collect(file.children, at)
+
+
+func _flash_cambion() -> void:
+	var flash: Control = %CambionFlash
+	flash.position = Vector2.ZERO  # top_level: in the screen's coordinates, over the taskbar too
+	flash.size = get_viewport_rect().size
+	flash.show()
+	create_tween().tween_callback(flash.hide).set_delay(cambion_flash_seconds)
 
 
 func _sync() -> void:
