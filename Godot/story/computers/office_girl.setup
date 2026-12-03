@@ -1,0 +1,53 @@
+# Nick's mails before her first visit on day 3: from Saturday, June 1, 1996, he keeps asking whether she has updated her OS.
+
+mail
+	from: Big Ideas Import <ceo@bigideas.se>
+	to: Desk 4 <desk4@harbourimport.se>
+	subject: Quick question
+	sent: 1996-06-01 09:12
+	read: true
+	body:
+		Hi Sam!
+
+		Quick question. Have you updated your OS lately?
+
+		A business computer needs the latest version. Time is money.
+
+		Nick
+		CEO, Big Ideas Import
+
+mail
+	from: Big Ideas Import <ceo@bigideas.se>
+	to: Desk 4 <desk4@harbourimport.se>
+	subject: Re: Quick question
+	sent: 1996-06-01 21:47
+	read: true
+	body:
+		Did you update it yet?
+
+		I updated mine. It runs so much faster now. Everything does.
+
+		Nick
+		CEO, Big Ideas Import
+
+mail
+	from: Desk 4 <desk4@harbourimport.se>
+	to: Big Ideas Import <ceo@bigideas.se>
+	subject: Re: Re: Quick question
+	sent: 1996-06-01 22:10
+	folder: sent
+	read: true
+	body:
+		Nick, it's Saturday night. I don't even know what an OS is. Go to bed!
+
+		Sam
+
+mail
+	from: Big Ideas Import <ceo@bigideas.se>
+	to: Desk 4 <desk4@harbourimport.se>
+	subject: Your OS
+	sent: 1996-06-02 07:03
+	body:
+		Sam. Your OS. Have you updated it?
+
+		Nick

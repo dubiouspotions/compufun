@@ -48,6 +48,29 @@ file C:\My Documents\Investor pitch 2.ppt
 		title: Questions?
 
 mail
+	from: Big Ideas Import <ceo@bigideas.se>
+	to: Desk 4 <desk4@harbourimport.se>
+	subject: update
+	sent: 1996-06-02 23:58
+	read: true
+	body:
+		have you updated your OS
+
+mail
+	from: Big Ideas Import <ceo@bigideas.se>
+	to: Desk 4 <desk4@harbourimport.se>
+	subject: Re: update
+	sent: 1996-06-03 03:12
+	read: true
+	body:
+		I can't sleep. My computer can. It hums when I'm not in the room.
+
+		Have you updated your OS, Sam? It's important. It's the most important thing.
+
+		Nick
+		CEO
+
+mail
 	from: Desk 4 <desk4@harbourimport.se>
 	to: Big Ideas Import <ceo@bigideas.se>
 	subject: Wednesday :)
@@ -101,6 +124,30 @@ mail
 		Margit
 
 mail
+	from: Big Ideas Import <ceo@bigideas.se>
+	to: Desk 4 <desk4@harbourimport.se>
+	subject: Lunch?
+	sent: 1996-06-03 11:15
+	read: true
+	body:
+		Lunch at 12? My treat.
+
+		Bring your floppies. We can update your OS while we eat.
+
+		Nick
+		CEO, Big Ideas Import
+
+mail
+	from: Desk 4 <desk4@harbourimport.se>
+	to: Big Ideas Import <ceo@bigideas.se>
+	subject: Re: Lunch?
+	sent: 1996-06-03 11:40
+	folder: sent
+	read: true
+	body:
+		Lunch yes, floppies no. And stop it about the OS!! You sound like a commercial.
+
+mail
 	from: Port of Stockholm, Cargo <cargo@stockholmport.se>
 	to: Desk 4 <desk4@harbourimport.se>
 	subject: Container HBIU 447120
@@ -108,3 +155,48 @@ mail
 	body:
 		Container HBIU 447120 has been cleared by customs.
 		Please collect it from Terminal 2 within three working days.
+
+mail
+	from: Big Ideas Import <ceo@bigideas.se>
+	to: Desk 4 <desk4@harbourimport.se>
+	subject: Re: Re: Lunch?
+	sent: 1996-06-03 17:41
+	read: true
+	body:
+		You didn't update it. I checked. I can tell.
+
+		Have you updated your OS?
+
+		N
+
+mail
+	from: Big Ideas Import <ceo@bigideas.se>
+	to: Desk 4 <desk4@harbourimport.se>
+	subject: Thanks for the desk
+	sent: 1996-06-03 22:15
+	body:
+		Thanks for lending me your desk tonight. The pitch is done.
+
+		Your computer asked about you. It asked if you have updated your OS. I said I would ask.
+
+		HaVe yOu uPdAtEd yOuR oS?
+
+mail
+	from: Big Ideas Import <ceo@bigideas.se>
+	to: Desk 4 <desk4@harbourimport.se>
+	subject: (no subject)
+	sent: 1996-06-04 04:44
+	body:
+		have you updated your os have you updated your os have you updated your os have you updated your os hAVe yOU uPDaTEd yOuR Os HAVE YOU UPDATED YOUR OS have you
+
+mail
+	from: Big Ideas Import <ceo@bigideas.se>
+	to: Desk 4 <desk4@harbourimport.se>
+	subject: Wednesday
+	sent: 1996-06-04 08:01
+	body:
+		Sam.
+
+		Forget Wednesday. Forget Bar Brygga. Forget the cake.
+
+		Update your OS. Then we can talk.
