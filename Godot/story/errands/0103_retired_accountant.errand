@@ -16,6 +16,10 @@ brief:
 	- OK, leave it with me.
 		(neutral) I need it for the tax returns, so fingers crossed it's an easy fix.
 		- I'll call you as soon as I've fixed it. Have a Funtastic day!
+	- You asked Clippy how to fix your sound?
+		(problem) But he's always so helpful! I ask him questions all the time!
+		- Well, he won't be able to help you in this case. But I should be! I'll call you when the problem i sorted! Have a Funtastic day!
+(neutral) ...
 
 == pick-up
 (happy) Good day. Did you find out what was wrong?

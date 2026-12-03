@@ -87,18 +87,21 @@ func run() -> void:
 	check("closed with real parts: fixed, replaced", [job.hardware_fixed, game.flag(REPLACED)], [true, 1])
 	check("the trash holds his organs", Job.pieces_data(game.trashed).slice(-7), ["lungs", "spleen", "kidney_left", "kidney_right", "liver", "brain", "heart"])
 
-	await _nobody_answers()
+	await _his_last_call()
 
 
-# He is dead: a call about his computer rings out, organs in or not, and he never comes for it.
-func _nobody_answers() -> void:
+# With his organs in, he answers and talks about them; with them in the trash a call rings out, and he never comes for it.
+func _his_last_call() -> void:
 	for replaced: int in [0, 1]:
 		check("restore day 7, his computer done", game.restore({"day": 7, "phase": "OPEN", "arrivals": 3, "flags": {REPLACED: replaced},
 				"jobs": [{"errand": "0703_skater_bro", "slot": 0, "hardware_fixed": true, "software_fixed": true, "tested": true}]}), "")
 		var job: Job = game.jobs[0]
-		check("replaced %d: he doesn't answer" % replaced, [game.can_call(), game.answers(job)], [true, false])
+		check("replaced %d: he answers" % replaced, [game.can_call(), game.answers(job)], [true, replaced == 0])
 		game.call_customer(job)
-		check("replaced %d: the call rings out" % replaced, game.rings_out(), true)
+		check("replaced %d: the call rings out" % replaced, game.rings_out(), replaced == 1)
+		if replaced == 0:
+			check("organs in: he talks about them", game.conversation.lines[0].text, "I've updated my OS. I'm it. It's me. It's so fast now.")
+			continue
 		game.hang_up()
 		check("replaced %d: nobody comes, and the phone doesn't call again" % replaced, [game.visitor, job.unanswered, game.can_call()], [null, true, false])
 		check("replaced %d: the day can close" % replaced, game.can_close(), true)

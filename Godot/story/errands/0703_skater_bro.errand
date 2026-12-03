@@ -4,4 +4,12 @@ daypart: afternoon
 brief:
 	Noticeably corrupted. His voice is strange, and he walks in very slowly with the computer. As he sets it down, a little blood seeps out under it. "I upgraded the computer, I just want to check the function." Inside, his organs have replaced the parts: kidneys (RAM), heart (motherboard), lungs (fan), liver (GPU), brain (hard drive), spleen (CPU); CompuFunDB doesn't list that symptom. It works: plain Cambion, nothing odd in Windows. He leaves it. Throwing the organs away and putting in new parts works too, but when the player calls, nobody answers. Blood stays on the counter for the rest of the game.
 
+== phone [if not skater_organs_replaced] [effect cambion_glitch]
+brief: That cambion has taken over the mind of Skater bro enough for him to give his organs to the computer.
+(irritated01) I've updated my OS. I'm it. It's me. It's so fast now.
+- Wow, man - Are you ok? Is that blood?
+	(irritated03) The computer was to slow. But I figured it out! It needed more! More everything! I need it to go faster and it needed parts. I gave it parts. Parts of me.. So it could go faster!
+	- What are you talking about? Parts of you? What the hell have you done!?
+		(irritated01) I.. I'm a little tired. I'm going to go away and lay down now. I am slowing. But the computer is fast now. The OS can run free.
+
 == phone [effect cambion_glitch]
