@@ -40,6 +40,15 @@ extends CanvasLayer
 ## centre of the screen, and its hole grows until it covers the screen. The thickest stroke near the
 ## logo's middle (15 px deep): measure again if the logo changes.
 @export var zoom_point: Vector2 = Vector2(342, 203)
+## On, the screen first loads the game scene's dependencies itself, leaves first, one or more each
+## frame for about step_msec, and asks for the scene once they are all in the cache. A build without
+## threads (the web) needs it: there, the threaded request loads the whole scene before it returns,
+## so no frame draws and the page doesn't follow the window's size while the game loads. Set it
+## before the screen enters the tree.
+var load_in_steps: bool = OS.has_feature("nothreads")
+## The milliseconds of loading in each frame while the screen loads in steps.
+@export var step_msec: int = 100
+
 ## How far the paper zooms in, at least. It zooms deeper when the screen needs it: until the logo's
 ## ink around zoom_point covers every pixel of the screen, so no paper shows when it goes.
 @export var zoom_scale: float = 80.0
@@ -64,6 +73,12 @@ var _game_started: bool = false
 var _byline_shown: bool = false
 # When the byline is fully faded in, in Time.get_ticks_msec.
 var _byline_full_ms: int = 0
+# While loading in steps: the paths left to load, leaves first; how many there were; and the loaded
+# ones, which stay in the cache while the screen holds them.
+var _steps: PackedStringArray = []
+var _step_count: int = 0
+var _held: Array[Resource] = []
+var _requested: bool = false
 
 @onready var _logo: ShaderMaterial = %Logo.material
 @onready var _status: Label = %Status
@@ -82,9 +97,48 @@ func _ready() -> void:
 		return
 	if not reveal_game:
 		return
+	if load_in_steps:
+		_add_steps(game_scene, {})
+		_step_count = _steps.size()
+	else:
+		_request()
+
+
+func _request() -> void:
+	_requested = true
 	var err := ResourceLoader.load_threaded_request(game_scene)
 	if err != OK:
 		_fail("cannot start to load %s: %s" % [game_scene, error_string(err)])
+
+
+# Adds the dependencies of [param path] to _steps, leaves first, then [param path] itself unless it is
+# the game scene, which _request loads.
+func _add_steps(path: String, seen: Dictionary) -> void:
+	seen[path] = true
+	for dependency: String in ResourceLoader.get_dependencies(path):
+		var each := dependency.get_slice("::", dependency.get_slice_count("::") - 1)  # "uid::type::path" or "path"
+		if not seen.has(each):
+			_add_steps(each, seen)
+	if path != game_scene:
+		_steps.append(path)
+
+
+# Loads the next step and more for up to step_msec, and requests the game scene once none are left.
+func _load_steps() -> void:
+	var until := Time.get_ticks_msec() + step_msec
+	while not _steps.is_empty():
+		var path := _steps[0]
+		_steps.remove_at(0)
+		var resource := ResourceLoader.load(path)
+		if resource == null:
+			push_error("LoadingScreen: cannot load %s, a dependency of %s" % [path, game_scene])  # the scene's own load reports the failure on screen
+		else:
+			_held.append(resource)
+		if Time.get_ticks_msec() >= until:
+			break
+	_logo.set_shader_parameter("outline_progress", 1.0 - float(_steps.size()) / maxf(_step_count, 1))
+	if _steps.is_empty():
+		_request()
 
 
 func _process(delta: float) -> void:
@@ -102,6 +156,9 @@ func _process(delta: float) -> void:
 		if _draw() >= drawn_in + byline_after_seconds and not _byline_shown:
 			_show_byline()
 		return
+	if not _requested:
+		_load_steps()
+		return
 	match ResourceLoader.load_threaded_get_status(game_scene, progress):
 		ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			_logo.set_shader_parameter("outline_progress", progress[0] if not progress.is_empty() else 0.0)
@@ -115,6 +172,7 @@ func _process(delta: float) -> void:
 			if _byline_shown and Time.get_ticks_msec() >= _byline_full_ms:
 				_game_started = true
 				var scene := ResourceLoader.load_threaded_get(game_scene) as PackedScene
+				_held.clear()
 				if scene == null:
 					_fail("%s loaded, but it is not a scene" % game_scene)
 					return

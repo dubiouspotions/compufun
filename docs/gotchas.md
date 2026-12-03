@@ -197,6 +197,12 @@ web build plays sounds as samples, and samples skip `AudioEffect`s (Godot 4.7.2 
 `AudioServer.PLAYBACK_TYPE_SAMPLE`). Bake the effect into the file instead, as
 `tools/make_city_ambience.sh` does. — 2026-11
 
+**The page freezes, and ignores a resize or fullscreen, while a scene loads.** The web build has
+no threads, so `load_threaded_request` loads the whole scene before it returns, and the browser
+draws nothing until the task ends. The loading screen loads main.tscn's dependencies itself, a
+slice each frame (`LoadingScreen.load_in_steps`). Engine boot and `Game.load_story` still block
+for about 1.5 s on a fast Mac before the first frame. — 2026-12
+
 ## PSX look
 
 **A big surface's texture swims or bends as the camera turns.** `psx_world` maps textures affinely,
