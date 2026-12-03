@@ -1,0 +1,2 @@
+poster_encarta_95.png: the box art of Microsoft Encarta '95, supplied by Mascoll Silverstolpe for the
+commercial poster on the shop's right wall (Room/CommercialPoster).
