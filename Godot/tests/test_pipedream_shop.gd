@@ -3,9 +3,12 @@ extends "res://tests/test.gd"
 ## sees them. No segment shows in front of a hotspot that the Right or the Main view sees (but the
 ## pipes' own way out of the can), or in front of the middle of the bin and the work computer, which
 ## the pipes may cover in part: a click there, with all pipes grown, still reaches them. While the sign
-## shows, an empty-handed click on the can doesn't look into it, while a part still goes in.
+## shows, an empty-handed click on the can doesn't look into it, while a part still goes in. Each
+## colour has a fair share of the pipe that the Right view shows in front.
 
 const CLEAR: float = 0.33
+## The least share of the Right view's front-most pipe that each colour has; a fair share is 1 / colours.
+const MIN_SHARE: float = 0.15
 
 
 func run() -> void:
@@ -52,6 +55,9 @@ func run() -> void:
 		check("from the %s view, no segment in front of a hotspot or the middle of a coverable one" % view_name, covered.slice(0, 3), [])
 		if view_name == "Right":
 			check("the Right view sees most of the pipes (%d of %d segments)" % [seen, segments], seen > segments * 0.8, true)
+			var shares := _front_shares(camera, pipes, paths)
+			check("from the Right view, each colour is at least %d%% of the pipe in front: %s" % [roundi(MIN_SHARE * 100.0), shares],
+				shares.all(func(share: float) -> bool: return share >= MIN_SHARE), true)
 			pipes.call("_show_all", 1.0)
 			await physics_frame
 			await physics_frame
@@ -80,6 +86,32 @@ func run() -> void:
 	check("the sign off: an empty hand looks into the can again", game.view, &"Trash")
 	shop.queue_free()
 	await process_frame
+
+
+# Each pipe's share of the screen that the pipes cover in [param camera]'s view, each screen cell
+# going to the nearest pipe: a coarse depth buffer, about a pipe wide per cell.
+func _front_shares(camera: Camera3D, pipes: Node3D, paths: Array) -> Array:
+	const GRID := Vector2(64.0, 36.0)
+	var cell: float = pipes.get("cell")
+	var screen := camera.get_viewport().get_visible_rect().size
+	var nearest: Dictionary[Vector2i, Vector2] = {}  # screen cell: (depth, pipe)
+	for i: int in paths.size():
+		var path: Array = paths[i]
+		for k: int in range(1, path.size()):
+			for t: float in [0.25, 0.5, 0.75]:
+				var at := pipes.global_transform * (Vector3(path[k - 1]).lerp(Vector3(path[k]), t) * cell)
+				if not camera.is_position_in_frustum(at):
+					continue
+				var key := Vector2i(camera.unproject_position(at) / screen * GRID)
+				var depth := camera.global_position.distance_to(at)
+				if not nearest.has(key) or depth < nearest[key].x:
+					nearest[key] = Vector2(depth, i)
+	var counts: Array[int] = []
+	counts.resize(paths.size())
+	counts.fill(0)
+	for front: Vector2 in nearest.values():
+		counts[int(front.y)] += 1
+	return counts.map(func(count: int) -> float: return snappedf(float(count) / maxi(nearest.size(), 1), 0.01))
 
 
 func _box(hotspot: Node) -> AABB:

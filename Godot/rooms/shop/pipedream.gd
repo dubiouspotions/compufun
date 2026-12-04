@@ -71,7 +71,8 @@ var stage: int = 0:
 @export var colors: Array[Color] = [
 	Color(0.85, 0.12, 0.1), Color(0.12, 0.6, 0.2), Color(0.15, 0.3, 0.85), Color(0.9, 0.75, 0.1),
 ]
-## The length of each pipe at warp 1, in segments. A pipe that runs into a dead end stops sooner.
+## The length of each pipe at warp 1, in segments. A pipe that runs into a dead end backs up to the
+## last cell with a way out, and the cells it left stay empty, so no pipe ends in a pocket.
 @export_range(1, 1000) var segments: int = 500
 ## The chance, 0 to 1, that a pipe turns at a cell.
 @export_range(0.0, 1.0, 0.01) var turn_chance: float = 0.25
@@ -236,32 +237,39 @@ func _grow() -> Array[Array]:
 	for step: int in segments:
 		for i: int in paths.size():
 			var path: Array[Vector3i] = paths[i]
-			if path.size() <= step:
-				continue  # ran into a dead end, or never started
-			var here: Vector3i = path[-1]
-			var inside := _free(here)
-			var options: Array[Vector3i] = []
-			for dir: Vector3i in DIRS:
-				if dir != dirs[i] and dir != -dirs[i]:
-					options.append(dir)
-			_shuffle(options, rng)
-			if not inside or rng.randf() >= turn_chance:
-				options.push_front(dirs[i])
-			else:
-				options.push_back(dirs[i])
-			if inside and step < focus_share * segments and focus.has_volume():
-				var into_focus := options.filter(func(dir: Vector3i) -> bool: return focus.has_point(Vector3(here + dir) * cell))
-				options.assign(into_focus + options.filter(func(dir: Vector3i) -> bool: return dir not in into_focus))
-			for dir: Vector3i in options:
-				var next := here + dir
-				var leaving := not inside and dir == Vector3i.FORWARD and next.z * cell >= bounds.position.z
-				var allowed := leaving or _free(next)
-				if allowed and not taken.has(next):
-					taken[next] = true
-					path.append(next)
-					dirs[i] = dir
-					break
+			# Backed-out cells stay taken, so the pipe never enters that pocket again.
+			while not path.is_empty() and not _extend(path, dirs, i, taken, rng):
+				path.pop_back()
+				dirs[i] = path[-1] - path[-2] if path.size() > 1 else Vector3i.FORWARD
 	return paths
+
+
+## Grows [param path] by one cell, turning as [member turn_chance] and [member focus] say; false at a
+## dead end.
+func _extend(path: Array[Vector3i], dirs: Array[Vector3i], i: int, taken: Dictionary[Vector3i, bool], rng: RandomNumberGenerator) -> bool:
+	var here: Vector3i = path[-1]
+	var inside := _free(here)
+	var options: Array[Vector3i] = []
+	for dir: Vector3i in DIRS:
+		if dir != dirs[i] and dir != -dirs[i]:
+			options.append(dir)
+	_shuffle(options, rng)
+	if not inside or rng.randf() >= turn_chance:
+		options.push_front(dirs[i])
+	else:
+		options.push_back(dirs[i])
+	if inside and path.size() <= focus_share * segments and focus.has_volume():
+		var into_focus := options.filter(func(dir: Vector3i) -> bool: return focus.has_point(Vector3(here + dir) * cell))
+		options.assign(into_focus + options.filter(func(dir: Vector3i) -> bool: return dir not in into_focus))
+	for dir: Vector3i in options:
+		var next := here + dir
+		var leaving := not inside and dir == Vector3i.FORWARD and next.z * cell >= bounds.position.z
+		if (leaving or _free(next)) and not taken.has(next):
+			taken[next] = true
+			path.append(next)
+			dirs[i] = dir
+			return true
+	return false
 
 
 ## True when a pipe may turn at [param at]: inside [member bounds], clear of [member solids], and in
