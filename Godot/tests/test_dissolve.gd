@@ -13,6 +13,8 @@ func run() -> void:
 	check("[dissolve] parses", [parsed.errors, (parsed.value as Errand).conversations[0].dissolve], [PackedStringArray(), true])
 	check("and writes back the same", StoryFormat.write_errand(parsed.value as Errand), text)
 
+	await _top_down()
+
 	_main = load("res://main.tscn").instantiate()
 	root.add_child(_main)
 	await process_frame
@@ -25,7 +27,9 @@ func run() -> void:
 	check("he falls apart where he stands, without walking: hidden, cubes in his place, out of the door", [_body().visible, _cubes().size(),
 			(_shop.get_node("%CustomerFollow") as PathFollow3D).progress_ratio, game.visitor_state], [false, 1, 1.0, game.VisitorState.OUTSIDE])
 	check("the cubes are many, as many as his pixels", (_cubes()[0] as MultiMeshInstance3D).multimesh.instance_count > 200, true)
-	await create_timer(3.0).timeout
+	var seconds: float = (_cubes()[0] as PixelDissolve).seconds
+	check("he takes 3 to 4 seconds to fall apart", [seconds > 3.0, seconds < 4.0], [true, true])
+	await create_timer(seconds).timeout
 	check("once the cubes are gone, so is he", [_cubes().size(), game.visitor_state, game.visitor], [0, game.VisitorState.NONE, null])
 
 	await _visit(_errand(6, "0601"))
@@ -35,6 +39,17 @@ func run() -> void:
 	check("he walks out", [_body().visible, _cubes().size(), game.visitor_state, (_shop.get_node("%CustomerFollow") as PathFollow3D).progress_ratio < 1.0],
 			[true, 0, game.VisitorState.WALKING_OUT, true])
 	_main.queue_free()
+
+
+# A head cube and a foot cube: the head falls first, while the foot still stands.
+func _top_down() -> void:
+	var cubes := (load("res://customers/pixel_dissolve.tscn") as PackedScene).instantiate() as PixelDissolve
+	root.add_child(cubes)
+	cubes.start([[Vector3(0.0, 1.7, 0.0), Color.WHITE], [Vector3(0.0, 0.1, 0.0), Color.WHITE]], 0.05, 0.0)
+	await create_timer(1.5).timeout
+	var at: PackedVector3Array = cubes._at  # the headless renderer keeps no multimesh transforms
+	check("the head has fallen to the floor while the foot still stands", [is_equal_approx(at[0].y, 0.025), is_equal_approx(at[1].y, 0.1)], [true, true])
+	await cubes.finished
 
 
 # Brings in the customer of [param errand] on its day, at the counter and talking.
