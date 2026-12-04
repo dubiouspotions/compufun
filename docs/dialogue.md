@@ -92,7 +92,7 @@ brief:
 - `brief`: what the visit is for, written before any line.
 - **Conversations** start with `==` and the trigger: `drop-off` (the customer arrives),
   `pick-up` (they come back for the computer, on any later day), `phone` (the player calls) and
-  `event` (they pop up behind the counter; below). A trigger can have several; the first whose condition matches plays. Without a match, a pick-up
+  `event` (they pop up behind the counter; below) and `skip` (the player clicks Skip tutorial; below). A trigger can have several; the first whose condition matches plays. Without a match, a pick-up
   is a short thanks (`customers/conversations/thanks.tres`) and a phone call a "Hello?"
   (`customers/conversations/hello.tres`). The phone says every line through a telephone
   (`voices/effects/telephone.tres`), over the line's own voice effect. A `phone` without lines rings out: nobody
@@ -129,6 +129,22 @@ the usual one once they stand at the counter.
   still come. Without `[daypart ...]` the next customer doesn't wait for it, and when its day
   passes first, it doesn't come.
 - It plays once, and it is not an arrival: it doesn't change the daypart.
+
+### Skip: `== skip`
+
+```
+== skip
+(trust) You think you're special and don't need my instructions? Suit yourself.. [voice irritated03]
+- I'm sure - I've got this. [end]
+- No, I changed my mind: Please teach me all you know, Sensei!
+```
+
+While a visitor who comes before opening talks, the Skip tutorial button shows. A click plays their
+`skip` conversation in the box, facing them, in place of their talk. A choice with `[end]` skips:
+the visitor is gone at once, without the walk out, and the shop is ready to open. When the skip
+conversation ends any other way, the talk goes on from the line where the player clicked Skip.
+Without a `skip` conversation, Skip skips at once. The story check lists a `skip` conversation on an errand
+that doesn't come before opening.
 
 ## A problem: `story/problems/<id>.problem`
 
@@ -402,7 +418,7 @@ The files are the outline. The story check lists the missing links: a flag that 
 checks, a `+` choice without a line, an errand without a `drop-off`, an errand code whose alternatives can
 all fail, a mood that the person has no portrait for (a leading one or one inside a line), a voice mood that a line speaks in and that has no voice, a `[leaving]` line that the
 conversation can go on after, a look that is unknown or never turns the view, a problem without repair mechanics, a problem file that no errand
-names, a call-out whose voice mood has no voice:
+names, a `skip` conversation on an errand that doesn't come before opening, a call-out whose voice mood has no voice:
 
 ```sh
 "$GODOT" --headless -s res://dev/story.gd

@@ -17,6 +17,7 @@ const TRIGGERS: Dictionary[String, Conversation.Trigger] = {
 	"pick-up": Conversation.Trigger.PICKUP,
 	"phone": Conversation.Trigger.PHONE,
 	"event": Conversation.Trigger.EVENT,
+	"skip": Conversation.Trigger.SKIP,
 }
 const BRINGS: Dictionary[String, Errand.Brings] = {
 	"leaves": Errand.Brings.LEAVES,
@@ -684,7 +685,7 @@ class _Reader:
 		var tags := _split_tags(head)
 		var name: String = tags.text
 		if not TRIGGERS.has(name):
-			_error(from, "'== %s': the trigger must be drop-off, pick-up, phone or event" % name)
+			_error(from, "'== %s': the trigger must be drop-off, pick-up, phone, event or skip" % name)
 			return null
 		var c := Conversation.new()
 		c.trigger = TRIGGERS[name]

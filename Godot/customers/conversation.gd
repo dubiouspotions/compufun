@@ -10,6 +10,7 @@ enum Trigger {
 	PICKUP, ## The customer comes back for a finished computer. With no match, they take it and go.
 	PHONE, ## The player calls the customer: what they say when they answer. With no match, a short hello.
 	EVENT, ## The customer pops up behind the counter while their errand's computer is on the counter and not yet done (docs/dialogue.md). Plays once.
+	SKIP, ## The player clicks Skip tutorial while the visitor who came before opening talks: plays in place of that talk, which goes on where it was unless a choice with [member Choice.ends] ended this one (docs/dialogue.md).
 }
 
 ## What the conversation must get across, for people; the game doesn't show it.

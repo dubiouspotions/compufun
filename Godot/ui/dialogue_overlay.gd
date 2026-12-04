@@ -462,6 +462,18 @@ func shown_line() -> DialogueLine:
 	return _lines[_line] if _line < _lines.size() and not _choices.visible else null
 
 
+## The conversation that the box plays since [method start]; null before it.
+func conversation() -> Conversation:
+	return _conversation
+
+
+## The line of [method conversation] where the box is: the shown line, or the line that the
+## choices answer while they show. A ConversationWalk from it goes on from there. null before
+## [method start] and while the box shows its own error line.
+func place() -> DialogueLine:
+	return _lines[_line] if _walk != null and _line < _lines.size() else null
+
+
 ## Goes on from the shown line as a click does once it is typed out: to the next line, the choices
 ## or the end. The call-out box calls it while a look has turned the player away and hidden the box.
 func next_line() -> void:

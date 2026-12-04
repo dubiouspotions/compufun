@@ -40,7 +40,7 @@ const KNOWN_ENUMS: Dictionary[String, Array] = {
 	"Game.VisitorState": ["NONE", "WALKING_IN", "TALKING", "WALKING_OUT", "WAITING", "OUTSIDE", "POPPING_UP"],
 	"Game.Daypart": ["NONE", "MORNING", "MIDDAY", "AFTERNOON", "EVENING", "NIGHT"],
 	"Errand.Brings": ["LEAVES", "NOTHING", "SHOWS"],
-	"Conversation.Trigger": ["ARRIVE", "PICKUP", "PHONE", "EVENT"],
+	"Conversation.Trigger": ["ARRIVE", "PICKUP", "PHONE", "EVENT", "SKIP"],  # SKIP never plays: the bot sits through the tutorial
 	"Problem.Location": ["HARDWARE", "SOFTWARE", "BOTH"],
 }
 ## The SoftwareCheck types that [method _fix_check] fixes the way a player does.

@@ -38,6 +38,7 @@ const TRIGGER_NAMES: Dictionary[Conversation.Trigger, String] = {
 	Conversation.Trigger.PICKUP: "Pick-up",
 	Conversation.Trigger.PHONE: "Phone",
 	Conversation.Trigger.EVENT: "Event",
+	Conversation.Trigger.SKIP: "Skip",
 }
 const COMPUTER_HINTS: PackedStringArray = [
 	"They leave it on the counter for repair.",

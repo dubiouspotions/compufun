@@ -15,6 +15,9 @@ var talk_held: bool = false:
 
 ## The Game.arrival whose conversation started; it starts when the player first faces the visitor.
 var _dialogue_for: int = -1
+## Where the box was in the talk that the visitor's skip conversation interrupted (Game.interrupted):
+## the talk goes on from that line when it comes back; null otherwise.
+var _resume_at: DialogueLine
 ## A look of the conversation turned the player away from the visitor, and they haven't faced the
 ## visitor since: the conversation goes on in the call-out box.
 var _led_away: bool = false
@@ -305,11 +308,25 @@ func _sync_talk() -> void:
 		_calling.stop()
 	# Last: a look of the line that starts comes back here. Looking away on one's own hushes the line,
 	# and looking back says it again from its start.
-	if facing and _dialogue_for != Game.arrival:
-		_dialogue_for = Game.arrival
-		_dialogue.start(Game.visitor, Game.conversation)
+	if facing and (_dialogue_for != Game.arrival or _dialogue.conversation() != Game.conversation):
+		_start_dialogue()
 	elif facing and not was_shown:
 		_dialogue.replay()
+
+
+func _start_dialogue() -> void:
+	var same_visit := _dialogue_for == Game.arrival
+	_dialogue_for = Game.arrival
+	var walk: ConversationWalk = null
+	if Game.interrupted != null:
+		if same_visit and _dialogue.conversation() == Game.interrupted:
+			_resume_at = _dialogue.place()
+	elif same_visit and _resume_at != null:
+		walk = ConversationWalk.new(Game.conversation, _resume_at)
+		_resume_at = null
+	if not same_visit:
+		_resume_at = null
+	_dialogue.start(Game.visitor, Game.conversation, walk)
 
 
 # True when the visitor stands in front of the player in [param view]: at the counter, or as a copy

@@ -166,6 +166,9 @@ var conversation: Conversation
 ## ([member Conversation.pop_up]); empty for none. Cleared when the visitor goes out of the door or
 ## talks again.
 var leaving_lines: Array[DialogueLine] = []
+## While the visitor's [constant Conversation.Trigger.SKIP] conversation asks whether the player is
+## sure ([method skip_before_opening]), the conversation that it interrupted; null otherwise.
+var interrupted: Conversation
 ## True while the visitor leaves by dissolving into pixels instead of walking out: their conversation
 ## ended, and it dissolves ([member Conversation.dissolve]). The room calls [method customer_out_the_door]
 ## and [method customer_left] as it would for a walk.
@@ -206,6 +209,8 @@ var _waited: float = 0.0
 var _wait: float = 0.0
 var _first_wait: bool = true
 var _pickup: Job
+# The last pick in the skip conversation was an [end]: the skip goes through when it finishes.
+var _skip_confirmed: bool = false
 
 
 func _init() -> void:
@@ -361,6 +366,9 @@ func dialogue_finished(leaving: Array[DialogueLine] = []) -> void:
 	if visitor_state != VisitorState.TALKING:
 		push_error("Game.dialogue_finished: no visitor is talking (visitor state %s)" % VisitorState.find_key(visitor_state))
 		return
+	if interrupted != null:
+		_finish_skip()
+		return
 	if conversation != null and conversation.follow:
 		view = &"Main"
 	dissolving = conversation != null and conversation.dissolve
@@ -490,8 +498,9 @@ func edit_setup(customer: Customer, errand: Errand, setup: Win95Setup) -> String
 ## [constant Conversation.Trigger.ARRIVE] with the customer at the counter, PICKUP with them at the
 ## counter and their computer fixed and tested on it, PHONE with the call on about that computer,
 ## EVENT with them popping up behind their computer, not yet repaired, on the first day and in the
-## daypart that the event's condition and daypart allow. For the Story Lab's Play here. Returns ""
-## or why it can't, and then keeps the state.
+## daypart that the event's condition and daypart allow, SKIP with the shop CLOSED and Skip tutorial
+## just clicked during the drop-off ([method skip_before_opening]). For the Story Lab's Play here.
+## Returns "" or why it can't, and then keeps the state.
 func play_errand(to_play: Errand, trigger: Conversation.Trigger = Conversation.Trigger.ARRIVE) -> String:
 	if to_play == null or to_play.file == "":
 		return _refuse_play("play_errand needs an errand from a story file, not %s" % to_play)
@@ -514,8 +523,12 @@ func play_errand(to_play: Errand, trigger: Conversation.Trigger = Conversation.T
 	}
 	var done := {"errand": target.file_name(), "slot": 0, "hardware_fixed": true, "software_fixed": true, "tested": true}
 	match trigger:
-		Conversation.Trigger.ARRIVE:
+		Conversation.Trigger.ARRIVE, Conversation.Trigger.SKIP:
 			state.merge({"visitor": target.customer.resource_path, "visit": "DROP_OFF", "visitor_state": "TALKING"})
+			if trigger == Conversation.Trigger.SKIP:
+				if not target.before_opening:
+					return _refuse_play("%s doesn't come before opening, so there is no talk to skip" % target.file_name())
+				state["phase"] = "CLOSED"
 		Conversation.Trigger.PICKUP, Conversation.Trigger.PHONE:
 			if target.brings == Errand.Brings.NOTHING:
 				return _refuse_play("%s brings no computer, so there is nothing to pick up or call about" % target.file_name())
@@ -549,6 +562,8 @@ func play_errand(to_play: Errand, trigger: Conversation.Trigger = Conversation.T
 		errand = target  # another alternative of the same customer matched first
 		_start_talk()
 		changed.emit()
+	if refused == "" and trigger == Conversation.Trigger.SKIP:
+		skip_before_opening()
 	return refused
 
 
@@ -654,6 +669,7 @@ func choose(choice: Choice) -> Reply:
 		push_error("Game.choose: '%s' has no reply that can play on day %d with flags %s" % [choice.text, day_number, flags])
 		return null
 	_set_flags(reply.set_flags, "a reply to '%s'" % choice.text)
+	_skip_confirmed = choice.ends
 	changed.emit()
 	return reply
 
@@ -1351,18 +1367,45 @@ func hang_up() -> void:
 
 
 ## True while the visitor who came before opening ([member Errand.before_opening], day 1's tutorial)
-## talks in the CLOSED shop, so [method skip_before_opening] can send them away.
+## talks in the CLOSED shop, so [method skip_before_opening] can send them away; false while their
+## skip conversation asks whether the player is sure.
 func can_skip_before_opening() -> bool:
-	return phase == Phase.CLOSED and visitor_state == VisitorState.TALKING and errand != null and errand.before_opening
+	return phase == Phase.CLOSED and visitor_state == VisitorState.TALKING and errand != null and errand.before_opening and interrupted == null
 
 
-## Jumps past the talk of the visitor who came before opening, to where it leaves the player: nobody
-## in, and the shop ready to open. The jump ([member jump]) shows it at once, without the walk out.
-## Flags that the conversation sets as it starts are set already; those of replies that the player
+## The player asks to skip the talk of the visitor who came before opening. When their errand has a
+## [constant Conversation.Trigger.SKIP] conversation that matches, it plays instead, facing the
+## visitor, with the talk in [member interrupted]; when it finishes, the talk goes on where it was
+## (the dialogue box keeps its place), unless the player's last pick in it was an [code][end][/code]:
+## then the skip goes through. Without one, the skip goes through at once: a jump to where the talk
+## leaves the player, nobody in and the shop ready to open, shown at once ([member jump]) without the
+## walk out. Flags that the talk sets as it starts are set already; those of replies that the player
 ## would have picked stay unset. Does nothing unless [method can_skip_before_opening].
 func skip_before_opening() -> void:
 	if not can_skip_before_opening():
 		return
+	var asks := matching_conversation(errand, Conversation.Trigger.SKIP)
+	if asks == null:
+		_skip_visitor()
+		return
+	interrupted = conversation
+	_skip_confirmed = false
+	view = &"Main"
+	_play(errand, Conversation.Trigger.SKIP)
+	changed.emit()
+
+
+# The skip conversation finished: the interrupted talk goes on, or the skip goes through.
+func _finish_skip() -> void:
+	conversation = interrupted
+	interrupted = null
+	if _skip_confirmed:
+		_skip_visitor()
+	else:
+		changed.emit()
+
+
+func _skip_visitor() -> void:
 	var state := snapshot()
 	state.merge({"visitor": "", "visit": "NONE", "visitor_state": "NONE"}, true)
 	var refused := restore(state)
@@ -1787,6 +1830,7 @@ func restore(state: Dictionary) -> String:
 	arrival += 1
 	jump += 1
 	conversation = null
+	interrupted = null
 	if visitor_state == VisitorState.TALKING:
 		_start_talk()
 	elif phase == Phase.CALLING:
@@ -2077,6 +2121,7 @@ func _set_visitor(visiting: Errand, why: Visit) -> void:
 	visit = why
 	visitor_state = VisitorState.WALKING_IN if customer != null else VisitorState.NONE
 	conversation = null
+	interrupted = null
 	leaving_lines = []
 	dissolving = false
 	if customer != null:

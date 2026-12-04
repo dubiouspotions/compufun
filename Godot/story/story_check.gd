@@ -138,8 +138,8 @@ static func _check_dayparts(d: Day, found: PackedStringArray) -> void:
 ## dialogue box), a look that is not in DialogueLine.LOOKS or that never turns the view (on a
 ## [leaving] line or the phone), a problem without repair mechanics (no res://problems/<id>.tres, or one
 ## that fails Problem.has_repair_mechanics), a problem file
-## that no errand names, a call-out whose mood or voice mood has no voice, and keywords for a symptom
-## that no problem lists.
+## that no errand names, a skip conversation on an errand that doesn't come before opening, a
+## call-out whose mood or voice mood has no voice, and keywords for a symptom that no problem lists.
 static func missing_links(week: StoryFiles.Week) -> PackedStringArray:
 	var found := PackedStringArray()
 	var index := flag_index(week)
@@ -227,6 +227,8 @@ static func _check_errand(errand: Errand, found: PackedStringArray) -> void:
 	var arrives := errand.conversations.any(func(c: Conversation) -> bool: return c.trigger == Conversation.Trigger.ARRIVE)
 	if not arrives and not (errand.brings == Errand.Brings.NOTHING and lines == 0):
 		found.append("%s has no drop-off conversation." % errand.file)
+	if not errand.before_opening and errand.conversations.any(func(c: Conversation) -> bool: return c.trigger == Conversation.Trigger.SKIP):
+		found.append("%s has a skip conversation, but only a visitor who comes before opening can be skipped." % errand.file)
 	var problem := errand.problem
 	if problem != null and not problem.resource_path.ends_with(".tres"):
 		found.append("%s names the problem %s, which has no repair mechanics: no %s%s.tres." % [errand.file, problem.short_name, StoryFormat.PROBLEMS_DIR, problem.short_name])

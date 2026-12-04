@@ -1,7 +1,7 @@
 extends "res://tests/test.gd"
 ## Game.play_errand jumps to an errand of the week for the Story Lab's Play here: its day, the errands
 ## before it gone, and the conversation of the trigger playing, with the customer at the counter, or
-## their computer done on the counter, or the call on.
+## their computer done on the counter, or the call on, or the tutorial's skip conversation asking.
 
 const GAME := preload("res://game.gd")
 const PATH: String = "res://story/errands/0599_hat_guy.errand"
@@ -49,3 +49,10 @@ func run() -> void:
 	var stray := StoryFormat.parse_errand(TEXT, "res://story/errands/0597_hat_guy.errand").value as Errand
 	check("an errand that isn't in the week is refused", game.play_errand(stray) != "", true)
 	check("a refusal keeps the state", game.snapshot(), before)
+	check("no skip for an errand that doesn't come before opening", game.play_errand(visit, Conversation.Trigger.SKIP) != "", true)
+
+	var tutorial := game.day_of(1).alternatives("0101")[0] as Errand
+	check("the skip", game.play_errand(tutorial, Conversation.Trigger.SKIP), "")
+	check("the shop is closed, he is in, and his skip conversation asks in place of his talk",
+		[game.day_number, game.phase, game.visitor_state, game.conversation.trigger, game.interrupted.trigger],
+		[1, GAME.Phase.CLOSED, GAME.VisitorState.TALKING, Conversation.Trigger.SKIP, Conversation.Trigger.ARRIVE])
